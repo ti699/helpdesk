@@ -118,18 +118,59 @@ serve(async (request) => {
       user.app_role, user.helpdesk_role, user.user_role, user.role,
       hubData.app_role, hubData.helpdesk_role, hubData.user_role, hubData.role,
     );
+    const roleFromHub = asAppRole(hubRole);
+
+    const usersPerPage = 1000;
+    let authUser: { id: string } | null = null;
+    for (let page = 1; ; page += 1) {
+      const { data, error } = await admin.auth.admin.listUsers({
+        page,
+        perPage: usersPerPage,
+      });
+
+      if (error) {
+        console.error("Falha ao consultar usuários do Auth para SSO:", error.message);
+        return new Response(JSON.stringify({
+          valid: false,
+          message: "Não foi possível consultar o usuário no Auth.",
+        }), {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+
+      authUser = data.users.find((candidate) => candidate.email?.toLowerCase() === email) || null;
+      if (authUser || data.users.length < usersPerPage) break;
+    }
+
+    if (!authUser) {
+      const { data, error } = await admin.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: {
+          full_name: name || email.split("@")[0],
+          setor: sector,
+          role: roleFromHub || "solicitante",
+        },
+      });
+
+      if (error || !data.user) {
+        console.error("Falha ao criar usuário no Auth para SSO:", error?.message);
+        return new Response(JSON.stringify({
+          valid: false,
+          message: error?.message || "Não foi possível criar o usuário no Auth.",
+        }), {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+
+      authUser = data.user;
+    }
 
     const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
       type: "magiclink",
       email,
-      options: { 
-        shouldCreateUser: true,
-        data: {
-          nome: name || email.split("@")[0],
-          setor: sector,
-          funcao: position,
-        },
-      },
     });
 
     if (linkError || !linkData?.properties?.hashed_token) {
@@ -143,7 +184,7 @@ serve(async (request) => {
       });
     }
 
-    const userId = linkData.user?.id;
+    const userId = authUser.id;
     if (!userId) {
       console.error("Supabase não retornou o usuário associado ao link SSO.");
       return new Response(JSON.stringify({
@@ -159,7 +200,7 @@ serve(async (request) => {
       { data: existingProfile, error: profileReadError },
       { data: existingRole, error: roleReadError },
     ] = await Promise.all([
-      admin.from("profiles").select("nome, setor, funcao, active").eq("id", userId).maybeSingle(),
+      admin.from("profiles").select("nome, setor, funcao").eq("id", userId).maybeSingle(),
       admin.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
     ]);
 
@@ -181,7 +222,7 @@ serve(async (request) => {
       nome: name || existingProfile?.nome || email.split("@")[0],
       setor: sector || existingProfile?.setor || null,
       funcao: position || existingProfile?.funcao || null,
-      active: existingProfile?.active ?? true,
+      active: true,
     }, { onConflict: "id" });
 
     if (profileUpsertError) {
@@ -195,7 +236,7 @@ serve(async (request) => {
       });
     }
 
-    const role = asAppRole(hubRole) || existingRole?.role || "solicitante";
+    const role = roleFromHub || existingRole?.role || "solicitante";
     const { error: roleUpsertError } = await admin.from("user_roles").upsert({
       user_id: userId,
       role,
