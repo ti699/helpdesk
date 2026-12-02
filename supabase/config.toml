@@ -17,3 +17,6 @@ verify_jwt = true
 
 [functions.sso-validate]
 verify_jwt = false
+
+[functions.sso-delete-user]
+verify_jwt = false
