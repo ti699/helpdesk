@@ -155,7 +155,9 @@ const sendEmail = async (to: string, subject: string, title: string, message: st
 };
 
 const notifyUsers = async (userIds: string[], title: string, message: string, assetId: string) => {
-  const uniqueIds = [...new Set(userIds.filter(Boolean))];
+  const uniqueIds = [...new Set(userIds.filter(
+    (userId): userId is string => typeof userId === "string" && userId.trim().length > 0,
+  ))];
   if (!uniqueIds.length) return;
   await admin.from("notifications").insert(uniqueIds.map((userId) => ({
     user_id: userId,
