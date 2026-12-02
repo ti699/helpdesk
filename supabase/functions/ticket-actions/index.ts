@@ -37,7 +37,7 @@ interface TicketRecord {
   prioridade: TicketPriority | null;
   tipo: string | null;
   setor: string | null;
-  solicitante_id: string;
+  solicitante_id: string | null;
   agente_id: string | null;
   resolved_at: string | null;
   closed_at: string | null;
@@ -172,7 +172,9 @@ const getTicket = async (ticketId: string) => {
   return data as TicketRecord;
 };
 
-const getTicketRequester = async (ticket: TicketRecord) => {
+const getTicketRequester = async (ticket: TicketRecord): Promise<Profile | null> => {
+  if (!ticket.solicitante_id) return null;
+
   const { data, error } = await admin
     .from("profiles")
     .select("id, nome, email, telefone, setor, num_anydesk")
@@ -365,14 +367,14 @@ const getDepartmentRecipients = async (ticketType?: string | null): Promise<Reci
   }));
 };
 
-const requesterRecipient = (profile: Profile): Recipient[] => {
-  if (!profile.email) return [];
+const requesterRecipient = (profile: Profile | null): Recipient[] => {
+  if (!profile?.email) return [];
   return [{ email: profile.email, name: profile.nome || profile.email }];
 };
 
 const buildTicketPayload = (
   ticket: TicketRecord,
-  requester: Profile,
+  requester: Profile | null,
   extra: Partial<TicketEmailPayload> = {},
 ): TicketEmailPayload => ({
   id: ticket.id,
@@ -380,10 +382,10 @@ const buildTicketPayload = (
   titulo: ticket.titulo,
   descricao: ticket.descricao,
   prioridade: ticket.prioridade,
-  solicitante: requester.nome,
-  solicitante_email: requester.email,
-  solicitante_telefone: requester.telefone,
-  solicitante_anydesk: requester.num_anydesk,
+  solicitante: requester?.nome || null,
+  solicitante_email: requester?.email || null,
+  solicitante_telefone: requester?.telefone || null,
+  solicitante_anydesk: requester?.num_anydesk || null,
   ...extra,
 });
 
