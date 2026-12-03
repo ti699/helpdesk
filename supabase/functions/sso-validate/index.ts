@@ -143,6 +143,8 @@ serve(async (request) => {
       if (authUser || data.users.length < usersPerPage) break;
     }
 
+    const isExistingUser = Boolean(authUser);
+
     if (!authUser) {
       const { data, error } = await admin.auth.admin.createUser({
         email,
@@ -219,8 +221,8 @@ serve(async (request) => {
     const { error: profileUpsertError } = await admin.from("profiles").upsert({
       id: userId,
       email,
-      nome: name || existingProfile?.nome || email.split("@")[0],
-      setor: sector || existingProfile?.setor || null,
+      nome: name || email.split("@")[0],
+      setor: sector || null,
       funcao: position || existingProfile?.funcao || null,
       active: true,
     }, { onConflict: "id" });
@@ -236,21 +238,23 @@ serve(async (request) => {
       });
     }
 
-    const role = roleFromHub || existingRole?.role || "solicitante";
-    const { error: roleUpsertError } = await admin.from("user_roles").upsert({
-      user_id: userId,
-      role,
-    }, { onConflict: "user_id" });
+    if (!isExistingUser || !existingRole) {
+      const role = roleFromHub || existingRole?.role || "solicitante";
+      const { error: roleUpsertError } = await admin.from("user_roles").upsert({
+        user_id: userId,
+        role,
+      }, { onConflict: "user_id" });
 
-    if (roleUpsertError) {
-      console.error("Falha ao atualizar role do usuário SSO:", roleUpsertError.message);
-      return new Response(JSON.stringify({
-        valid: false,
-        message: "Não foi possível atualizar o acesso do usuário no Helpdesk.",
-      }), {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
+      if (roleUpsertError) {
+        console.error("Falha ao atualizar role do usuário SSO:", roleUpsertError.message);
+        return new Response(JSON.stringify({
+          valid: false,
+          message: "Não foi possível atualizar o acesso do usuário no Helpdesk.",
+        }), {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
     }
 
     return new Response(JSON.stringify({
