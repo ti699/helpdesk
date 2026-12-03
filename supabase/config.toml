@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.sso-delete-user]
 verify_jwt = false
+
+[functions.sso-sync-user]
+verify_jwt = false
