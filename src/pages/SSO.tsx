@@ -1,45 +1,35 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function SSO() {
   const [searchParams] = useSearchParams();
-  const [status, setStatus] = useState("Iniciando validação...");
-  const [errorDetails, setErrorDetails] = useState("");
+  const [hasError, setHasError] = useState(false);
   const processedRef = useRef(false);
+  const hubUrl = import.meta.env.VITE_HUB_URL?.trim() || "http://187.127.0.219:8080";
 
   useEffect(() => {
-    const ticket = searchParams.get("ticket");
+    const token = searchParams.get("token") || searchParams.get("ticket");
 
-    if (!ticket) {
-      setStatus("Erro: Nenhum ticket encontrado na URL.");
+    if (!token) {
+      setHasError(true);
       return;
     }
 
     if (processedRef.current) return;
     processedRef.current = true;
 
-    setStatus("Validando ticket no Hub...");
-
     supabase.functions
-      .invoke("sso-validate", { body: { ticket } })
+      .invoke("sso-validate", { body: { ticket: token } })
       .then(async ({ data, error }) => {
-        if (error) {
-          let msg = error.message;
-          try {
-            const body = await error.context?.json();
-            if (body?.message) msg = body.message;
-          } catch {
-            msg = "Não foi possível interpretar a resposta de erro do SSO.";
-          }
-          throw new Error(`Falha no sso-validate: ${msg}`);
-        }
+        if (error) throw error;
 
         if (!data?.valid || !data?.token_hash) {
-          throw new Error(data?.message || "Resposta inválida recebida da validação.");
+          throw new Error("Falha na validação do SSO.");
         }
-
-        setStatus("Sucesso! Autenticando sessão...");
 
         const { error: otpError } = await supabase.auth.verifyOtp({
           token_hash: data.token_hash,
@@ -50,23 +40,36 @@ export default function SSO() {
 
         window.location.replace("/");
       })
-      .catch((err) => {
-        setStatus("Falha na validação do SSO.");
-        setErrorDetails(err.message || "Erro desconhecido ao validar ticket.");
-      });
+      .catch(() => setHasError(true));
   }, [searchParams]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center">
-      <div className="max-w-md rounded-lg border p-6 shadow-md bg-card">
-        <h2 className="text-xl font-semibold mb-2">Autenticação SSO</h2>
-        <p className="text-sm text-muted-foreground mb-4">{status}</p>
-        {errorDetails && (
-          <div className="mt-4 p-3 bg-red-100 text-red-800 rounded text-xs text-left overflow-auto max-h-40 font-mono">
-            {errorDetails}
-          </div>
-        )}
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      {hasError ? (
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <CardTitle>Link ou sessão SSO inválida</CardTitle>
+            <CardDescription>
+              Este link pode estar expirado ou não ser válido. Acesse o HelpDesk novamente pelo Hub para iniciar uma nova sessão.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild className="w-full">
+              <a href={hubUrl}>Voltar para o Hub</a>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <CardTitle>Autenticação SSO</CardTitle>
+            <CardDescription>Validando sua sessão. Aguarde...</CardDescription>
+          </CardHeader>
+        </Card>
+      )}
     </div>
   );
 }
