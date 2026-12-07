@@ -137,7 +137,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => hydrateSession(nextSession)
+      (event, nextSession) => {
+        if (event === 'TOKEN_REFRESHED') {
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+          return;
+        }
+
+        hydrateSession(nextSession);
+      }
     );
 
     supabase.auth.getSession().then(({ data: { session: currentSession } }) => {

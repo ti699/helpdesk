@@ -6,11 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -160,8 +159,6 @@ export default function TicketDetail() {
   const [newMessage, setNewMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   const [submittingFeedbackOutcome, setSubmittingFeedbackOutcome] = useState<NoReopenFeedbackOutcome | null>(null);
   const [solutionResolved, setSolutionResolved] = useState<boolean | null>(null);
   const [feedbackRating, setFeedbackRating] = useState(0);
@@ -179,7 +176,6 @@ export default function TicketDetail() {
 
   useEffect(() => {
     if (id) {
-      setFeedbackDismissed(false);
       setFeedbackChecked(false);
       fetchTicket();
       fetchInteractions();
@@ -207,22 +203,6 @@ export default function TicketDetail() {
     
     fetchSignedUrls();
   }, [ticket]);
-
-  useEffect(() => {
-    if (!ticket || !user || !feedbackChecked) return;
-
-    const feedbackRequired =
-      (ticket.status === 'resolvido' || ticket.status === 'fechado') &&
-      ticket.solicitante?.id === user.id &&
-      !hasFeedback;
-
-    if (feedbackRequired && !feedbackDismissed) {
-      setShowFeedback(true);
-      if (ticket.status === 'fechado') setSolutionResolved(true);
-    } else if (ticket.status === 'fechado') {
-      setShowFeedback(false);
-    }
-  }, [feedbackChecked, feedbackDismissed, hasFeedback, ticket, user]);
 
   // Real-time subscription
   useEffect(() => {
@@ -444,7 +424,6 @@ export default function TicketDetail() {
         title: 'Chamado fechado',
         description: 'Avaliação enviada. Obrigado pelo seu feedback.',
       });
-      setShowFeedback(false);
       setHasFeedback(true);
       setTicket((current) => current ? { ...current, status: 'fechado' } : current);
       setSolutionResolved(null);
@@ -475,7 +454,6 @@ export default function TicketDetail() {
         description: 'A equipe responsável foi avisada que a solicitação ainda não foi resolvida.',
       });
 
-      setShowFeedback(false);
       setSolutionResolved(null);
       setFeedbackRating(0);
       setFeedbackComment('');
@@ -507,7 +485,6 @@ export default function TicketDetail() {
           ? 'O chamado foi mantido fechado e registrado como de outro setor.'
           : 'O chamado foi mantido fechado e sua decisão foi registrada.',
       });
-      setShowFeedback(false);
       setHasFeedback(true);
       setTicket((current) => current ? { ...current, status: 'fechado' } : current);
       setSolutionResolved(null);
@@ -628,10 +605,10 @@ export default function TicketDetail() {
   }
 
   const canSendMessage = ticket.status !== 'fechado';
-  const canEvaluate = (ticket.status === 'resolvido' || ticket.status === 'fechado') &&
+  const canEvaluate = feedbackChecked &&
+                      (ticket.status === 'resolvido' || ticket.status === 'fechado') &&
                       ticket.solicitante?.id === user?.id &&
                       !hasFeedback;
-  const feedbackRequired = canEvaluate;
 
   const hasAttachments = signedUrls.imagens.some(Boolean) || 
                          signedUrls.arquivos.some(Boolean) || 
@@ -639,7 +616,7 @@ export default function TicketDetail() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge={statusConfig[ticket.status].label} actions={<div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={handleExportPDF} disabled={exportingPDF} title="Exportar PDF detalhado do ticket">{exportingPDF ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}<span className="hidden sm:inline">Exportar PDF</span></Button>{canEvaluate && <Button onClick={() => { setFeedbackDismissed(false); setShowFeedback(true); }} size="sm"><Star className="mr-1 h-4 w-4 fill-yellow-300 text-yellow-300" /><span className="hidden sm:inline">Avaliar</span></Button>}</div>} />
+      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge={statusConfig[ticket.status].label} actions={<div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={handleExportPDF} disabled={exportingPDF} title="Exportar PDF detalhado do ticket">{exportingPDF ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}<span className="hidden sm:inline">Exportar PDF</span></Button></div>} />
 
       {/* Content */}
       <main className="container flex flex-1 flex-col gap-3 sm:gap-4 px-3 sm:px-4 py-3 sm:py-4">
@@ -758,6 +735,150 @@ export default function TicketDetail() {
           </CardContent>
         </Card>
 
+        {canEvaluate && (
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader className="px-3 pb-2 pt-3 sm:px-6 sm:pt-4">
+              <CardTitle className="text-sm sm:text-base">Avalie este atendimento</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
+                {ticket.status === 'fechado'
+                  ? 'Este chamado foi encerrado. Registre sua avaliação do atendimento.'
+                  : 'Confirme se o chamado foi resolvido. Se não, você pode reabri-lo ou registrar que não quer reabrir.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="min-w-0 space-y-4 px-3 sm:px-6">
+              <div className="min-w-0 rounded-lg border bg-muted/40 p-3 sm:p-4">
+                <Label className="text-sm font-semibold text-foreground">O ticket foi resolvido?</Label>
+                <div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={solutionResolved === true ? 'default' : 'outline'}
+                    onClick={() => setSolutionResolved(true)}
+                    className="h-auto min-h-12 min-w-0 w-full whitespace-normal break-words px-2 py-2 text-center text-xs leading-tight sm:text-sm"
+                  >
+                    Sim, foi resolvida
+                  </Button>
+                  {ticket.status === 'resolvido' && (
+                    <Button
+                      type="button"
+                      variant={solutionResolved === false ? 'destructive' : 'outline'}
+                      onClick={() => setSolutionResolved(false)}
+                      className="h-auto min-h-12 min-w-0 w-full whitespace-normal break-words px-2 py-2 text-center text-xs leading-tight sm:text-sm"
+                    >
+                      Não, reabrir chamado
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => recordNoReopenFeedback('other_department')}
+                    disabled={submittingFeedback}
+                    className="h-auto min-h-12 min-w-0 w-full whitespace-normal break-words px-2 py-2 text-center text-xs leading-tight sm:text-sm"
+                  >
+                    {submittingFeedbackOutcome === 'other_department' && <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />}
+                    Não, é de outro setor
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => recordNoReopenFeedback('not_resolved_no_reopen')}
+                    disabled={submittingFeedback}
+                    className="h-auto min-h-12 min-w-0 w-full whitespace-normal break-words px-2 py-2 text-center text-xs leading-tight sm:text-sm"
+                  >
+                    {submittingFeedbackOutcome === 'not_resolved_no_reopen' && <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />}
+                    Não foi resolvido, mas não quero reabrir
+                  </Button>
+                </div>
+              </div>
+
+              {solutionResolved === false && ticket.status === 'resolvido' && (
+                <div className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/20 sm:p-4">
+                  <div>
+                    <Label htmlFor="reopen-reason" className="text-xs sm:text-sm">
+                      Descreva o que ainda não foi resolvido (opcional)
+                    </Label>
+                    <Textarea
+                      id="reopen-reason"
+                      placeholder="Ex.: O problema continua acontecendo..."
+                      value={reopenReason}
+                      onChange={(e) => setReopenReason(e.target.value)}
+                      className="mt-2 min-h-[80px] text-xs sm:text-sm"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Ao confirmar, o ticket voltará para Aberto e a equipe responsável será notificada.
+                  </p>
+                </div>
+              )}
+
+              {(solutionResolved === true || ticket.status === 'fechado') && (
+                <>
+                  <div className="rounded-lg border bg-yellow-50 p-3 text-center dark:bg-yellow-950/20 sm:p-4">
+                    <Label className="text-sm font-semibold text-foreground">Nota de satisfação</Label>
+                    <div className="mt-3 flex justify-center gap-1 sm:gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Button
+                          key={star}
+                          variant="ghost"
+                          size="icon"
+                          className="h-10 w-10 rounded-full hover:bg-yellow-100 focus-visible:ring-yellow-500 dark:hover:bg-yellow-900/40 sm:h-14 sm:w-14"
+                          onClick={() => setFeedbackRating(star)}
+                          title={`${star} estrela${star > 1 ? 's' : ''}`}
+                        >
+                          <Star
+                            className={`h-7 w-7 transition-all sm:h-9 sm:w-9 ${
+                              star <= feedbackRating
+                                ? 'scale-110 fill-yellow-400 text-yellow-500'
+                                : 'fill-yellow-100 text-yellow-500 opacity-80 dark:fill-yellow-950'
+                            }`}
+                          />
+                        </Button>
+                      ))}
+                    </div>
+                    <p className="mt-3 min-h-5 text-sm font-medium text-muted-foreground">
+                      {feedbackRating > 0
+                        ? `${feedbackRating} de 5 estrela${feedbackRating > 1 ? 's' : ''}`
+                        : 'Selecione uma nota para liberar o envio'}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="feedback-comment" className="text-xs sm:text-sm">Comentários (opcional)</Label>
+                    <Textarea
+                      id="feedback-comment"
+                      placeholder="Conte-nos mais sobre sua experiência..."
+                      value={feedbackComment}
+                      onChange={(e) => setFeedbackComment(e.target.value)}
+                      className="min-h-[80px] text-xs sm:min-h-[100px] sm:text-sm"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="flex justify-end">
+                {solutionResolved === false ? (
+                  <Button
+                    variant="destructive"
+                    onClick={reopenTicket}
+                    disabled={submittingFeedback}
+                    className="w-full text-sm sm:w-auto"
+                  >
+                    {submittingFeedback && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Reabrir Ticket
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={submitFeedback}
+                    disabled={(solutionResolved !== true && ticket.status !== 'fechado') || feedbackRating === 0 || submittingFeedback}
+                    className="w-full text-sm sm:w-auto"
+                  >
+                    {submittingFeedback && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Enviar Avaliação
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {canAccessBudgets(role, managementReportAccess) && <TicketBudgetsSection ticketId={ticket.id} />}
 
         {/* Chat */}
@@ -860,170 +981,6 @@ export default function TicketDetail() {
         </Card>
       </main>
 
-      {/* Feedback Dialog */}
-      <Dialog
-        open={showFeedback}
-        onOpenChange={(open) => {
-          setShowFeedback(open);
-          setFeedbackDismissed(!open);
-          if (!open) {
-            setSolutionResolved(null);
-            setReopenReason('');
-          }
-        }}
-      >
-        <DialogContent className="w-[95vw] max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-xl">Avalie este atendimento</DialogTitle>
-            <DialogDescription className="text-sm">
-              {ticket.status === 'fechado'
-                ? 'Este chamado foi encerrado. Registre sua avaliação do atendimento.'
-                : 'Confirme se o chamado foi resolvido. Se não, você pode reabri-lo ou registrar que não quer reabrir.'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-5 py-3 sm:py-4">
-            {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
-              <div className="rounded-lg border bg-muted/40 p-4">
-                <Label className="text-sm font-semibold text-foreground">O ticket foi resolvido?</Label>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant={solutionResolved === true ? 'default' : 'outline'}
-                    onClick={() => setSolutionResolved(true)}
-                    className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
-                  >
-                    Sim, foi resolvida
-                  </Button>
-                  {ticket.status === 'resolvido' && (
-                    <Button
-                      type="button"
-                      variant={solutionResolved === false ? 'destructive' : 'outline'}
-                      onClick={() => setSolutionResolved(false)}
-                      className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
-                    >
-                      Não, reabrir chamado
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => recordNoReopenFeedback('other_department')}
-                    disabled={submittingFeedback}
-                    className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
-                  >
-                    {submittingFeedbackOutcome === 'other_department' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Não, é de outro setor
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => recordNoReopenFeedback('not_resolved_no_reopen')}
-                    disabled={submittingFeedback}
-                    className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
-                  >
-                    {submittingFeedbackOutcome === 'not_resolved_no_reopen' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Não foi resolvido, mas não quero reabrir
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {solutionResolved === false && ticket.status === 'resolvido' && (
-              <div className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/20">
-                <div>
-                  <Label htmlFor="reopen-reason" className="text-xs sm:text-sm">
-                    Descreva o que ainda não foi resolvido (opcional)
-                  </Label>
-                  <Textarea
-                    id="reopen-reason"
-                    placeholder="Ex.: O problema continua acontecendo..."
-                    value={reopenReason}
-                    onChange={(e) => setReopenReason(e.target.value)}
-                    className="mt-2 min-h-[80px] text-xs sm:text-sm"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Ao confirmar, o ticket voltará para Aberto e a equipe responsável será notificada.
-                </p>
-              </div>
-            )}
-
-            {(solutionResolved === true || ticket.status === 'fechado') && (
-              <>
-                <div className="rounded-lg border bg-yellow-50 p-4 text-center dark:bg-yellow-950/20">
-                  <Label className="text-sm font-semibold text-foreground">Nota de satisfação</Label>
-                  <div className="mt-3 flex justify-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Button
-                        key={star}
-                        variant="ghost"
-                        size="icon"
-                        className="h-12 w-12 rounded-full hover:bg-yellow-100 focus-visible:ring-yellow-500 dark:hover:bg-yellow-900/40 sm:h-14 sm:w-14"
-                        onClick={() => setFeedbackRating(star)}
-                        title={`${star} estrela${star > 1 ? 's' : ''}`}
-                      >
-                        <Star
-                          className={`h-8 w-8 transition-all sm:h-9 sm:w-9 ${
-                            star <= feedbackRating
-                              ? 'scale-110 fill-yellow-400 text-yellow-500'
-                              : 'fill-yellow-100 text-yellow-500 opacity-80 dark:fill-yellow-950'
-                          }`}
-                        />
-                      </Button>
-                    ))}
-                  </div>
-                  <p className="mt-3 min-h-5 text-sm font-medium text-muted-foreground">
-                    {feedbackRating > 0
-                      ? `${feedbackRating} de 5 estrela${feedbackRating > 1 ? 's' : ''}`
-                      : 'Selecione uma nota para liberar o envio'}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="feedback-comment" className="text-xs sm:text-sm">Comentários (opcional)</Label>
-                  <Textarea
-                    id="feedback-comment"
-                    placeholder="Conte-nos mais sobre sua experiência..."
-                    value={feedbackComment}
-                    onChange={(e) => setFeedbackComment(e.target.value)}
-                    className="min-h-[80px] sm:min-h-[100px] text-xs sm:text-sm"
-                  />
-                </div>
-              </>
-            )}
-          </div>
-          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
-            {!feedbackRequired && (
-              <Button variant="outline" onClick={() => setShowFeedback(false)} className="text-xs sm:text-sm">
-                Cancelar
-              </Button>
-            )}
-            {solutionResolved === false ? (
-              <Button
-                variant="destructive"
-                onClick={reopenTicket}
-                disabled={submittingFeedback}
-                className="text-sm"
-              >
-                {submittingFeedback ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : null}
-                Reabrir Ticket
-              </Button>
-            ) : (
-              <Button
-                onClick={submitFeedback}
-                disabled={(solutionResolved !== true && ticket.status !== 'fechado') || feedbackRating === 0 || submittingFeedback}
-                className="text-sm"
-              >
-                {submittingFeedback ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : null}
-                Enviar Avaliação
-              </Button>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
