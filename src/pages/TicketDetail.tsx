@@ -885,12 +885,12 @@ export default function TicketDetail() {
             {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
               <div className="rounded-lg border bg-muted/40 p-4">
                 <Label className="text-sm font-semibold text-foreground">O ticket foi resolvido?</Label>
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   <Button
                     type="button"
                     variant={solutionResolved === true ? 'default' : 'outline'}
                     onClick={() => setSolutionResolved(true)}
-                    className="justify-center"
+                    className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
                   >
                     Sim, foi resolvida
                   </Button>
@@ -899,7 +899,7 @@ export default function TicketDetail() {
                       type="button"
                       variant={solutionResolved === false ? 'destructive' : 'outline'}
                       onClick={() => setSolutionResolved(false)}
-                      className="justify-center"
+                      className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
                     >
                       Não, reabrir chamado
                     </Button>
@@ -909,7 +909,7 @@ export default function TicketDetail() {
                     variant="outline"
                     onClick={() => recordNoReopenFeedback('other_department')}
                     disabled={submittingFeedback}
-                    className="justify-center"
+                    className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
                   >
                     {submittingFeedbackOutcome === 'other_department' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Não, é de outro setor
@@ -919,7 +919,7 @@ export default function TicketDetail() {
                     variant="outline"
                     onClick={() => recordNoReopenFeedback('not_resolved_no_reopen')}
                     disabled={submittingFeedback}
-                    className="justify-center"
+                    className="h-auto min-h-11 min-w-0 justify-center whitespace-normal break-words px-2 py-2 text-center leading-tight"
                   >
                     {submittingFeedbackOutcome === 'not_resolved_no_reopen' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Não foi resolvido, mas não quero reabrir
