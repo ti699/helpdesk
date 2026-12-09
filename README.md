@@ -68,7 +68,7 @@ This project is built with:
 - Revisar mensalmente usuários com acesso de Alta Gestão.
 - Confirmar que RLS está ativa nas tabelas sensíveis antes de publicar mudanças.
 - Manter ações críticas de ticket nas Edge Functions autenticadas, sem `service_role` no frontend.
-- Validar URLs de redirect do Supabase Auth, especialmente `/reset-password`.
+- Validar URLs de redirect do Supabase Auth, especialmente `/redefinir-senha`.
 - Conferir logs de e-mail e falhas de envio em `ticket_email_logs`.
 - Usar menor privilégio possível nas contas GitHub, Supabase, Vercel e Resend.
 - Testar acesso por perfil: solicitante, agente TI, agente manutenção, admin e Alta Gestão.

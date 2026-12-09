@@ -45,7 +45,7 @@ export default function ResetPassword() {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) throw error;
 
-        window.history.replaceState({}, document.title, '/reset-password');
+        window.history.replaceState({}, document.title, '/redefinir-senha');
       } catch (error) {
         toast({
           title: 'Link inválido ou expirado',

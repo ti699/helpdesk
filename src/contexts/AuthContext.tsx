@@ -27,6 +27,7 @@ interface AuthContextType {
   managementReportAccess: boolean;
   assetAccess: AssetAccessLevel | null;
   loading: boolean;
+  isPasswordRecovery: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, profileData: Partial<Profile>, inviteToken?: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [managementReportAccess, setManagementReportAccess] = useState(false);
   const [assetAccess, setAssetAccess] = useState<AssetAccessLevel | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   const fetchProfile = async (userId: string) => {
     try {
@@ -114,6 +116,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     let hydrationRequest = 0;
+    const hasRecoveryTypeInUrl = () => {
+      const queryType = new URLSearchParams(window.location.search).get('type');
+      const hashType = new URLSearchParams(window.location.hash.slice(1)).get('type');
+      return queryType === 'recovery' || hashType === 'recovery';
+    };
+
+    if (hasRecoveryTypeInUrl()) {
+      setIsPasswordRecovery(true);
+    }
 
     const hydrateSession = (nextSession: Session | null) => {
       const request = ++hydrationRequest;
@@ -138,6 +149,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, nextSession) => {
+        if (event === 'SIGNED_OUT') {
+          setIsPasswordRecovery(false);
+        } else if (event === 'PASSWORD_RECOVERY' || hasRecoveryTypeInUrl()) {
+          setIsPasswordRecovery(true);
+        }
+
         if (event === 'TOKEN_REFRESHED') {
           setSession(nextSession);
           setUser(nextSession?.user ?? null);
@@ -236,7 +253,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetPassword = async (email: string) => {
-    const redirectUrl = `${window.location.origin}/reset-password`;
+    const redirectUrl = `${window.location.origin}/redefinir-senha`;
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: redirectUrl,
     });
@@ -253,6 +270,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         managementReportAccess,
         assetAccess,
         loading,
+        isPasswordRecovery,
         signIn,
         signUp,
         signInWithGoogle,
