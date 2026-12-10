@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BarChart3, Boxes, FileText, Headphones, Menu, Settings } from 'lucide-react';
+import { BarChart3, FileText, Headphones, Menu, Settings } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { AccountMenu } from '@/components/AccountMenu';
@@ -34,7 +34,7 @@ const isActivePath = (pathname: string, item: HeaderSubNavigation) => item.end
 
 export function AppHeader({ title, subtitle, badge, subNavigation = [], actions }: AppHeaderProps) {
   const location = useLocation();
-  const { role, managementReportAccess, assetAccess } = useAuth();
+  const { role, managementReportAccess } = useAuth();
   const [pendingBudgetCount, setPendingBudgetCount] = useState(0);
 
   useEffect(() => {
@@ -76,7 +76,6 @@ export function AppHeader({ title, subtitle, badge, subNavigation = [], actions 
     ...(canAccessBudgets(role, managementReportAccess)
       ? [{ to: '/orcamentos', label: 'Orçamentos', icon: FileText, badge: role === 'admin' ? pendingBudgetCount : 0, end: true }]
       : []),
-    ...(assetAccess ? [{ to: '/patrimonio', label: 'Patrimônio', icon: Boxes, end: true }] : []),
     ...(role === 'admin' || managementReportAccess ? [{ to: '/gestao', label: 'Alta Gestão', icon: BarChart3, end: true }] : []),
     ...(role === 'admin' ? [{ to: '/admin', label: 'Administração', icon: Settings, end: true }] : []),
   ];

@@ -149,7 +149,7 @@ const formatDuration = (durationMs: number | null) => {
 
 export default function TicketDetail() {
   const { id } = useParams<{ id: string }>();
-  const { user, assetAccess, role, managementReportAccess } = useAuth();
+  const { user, role, managementReportAccess } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   
@@ -704,7 +704,6 @@ export default function TicketDetail() {
                     {linkedAsset.serial_number && <p className="text-xs text-muted-foreground">Série: {linkedAsset.serial_number}</p>}
                   </div>
                 </div>
-                {assetAccess && <Link to={`/patrimonio/${linkedAsset.id}`}><Button variant="outline" size="sm">Ver patrimônio</Button></Link>}
               </div>
             )}
 

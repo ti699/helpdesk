@@ -557,10 +557,10 @@ export default function TicketWorkspace() {
               <p className="text-sm whitespace-pre-wrap">{ticket.descricao}</p>
               {ticket.asset_id && linkedAsset && (
                 <div className="space-y-3 rounded-md border border-primary/20 bg-primary/5 p-3">
-                  <Link to={`/patrimonio/${linkedAsset.id}`} className="flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <PackageSearch className="h-5 w-5 text-primary" />
                     <div><p className="font-mono text-xs text-primary">{linkedAsset.asset_code}</p><p className="text-sm font-medium">{linkedAsset.name}</p></div>
-                  </Link>
+                  </div>
                   <div className="space-y-3 md:hidden">
                     <Textarea value={assetDiagnosis} onChange={(event) => setAssetDiagnosis(event.target.value)} placeholder="Diagnóstico e serviço realizado" className="min-h-20 text-xs" />
                     <div className="grid grid-cols-2 gap-2"><Input inputMode="decimal" value={assetEstimatedCost} onChange={(event) => setAssetEstimatedCost(event.target.value)} placeholder="Custo estimado" /><Input inputMode="decimal" value={assetFinalCost} onChange={(event) => setAssetFinalCost(event.target.value)} placeholder="Custo final" /></div>
@@ -824,10 +824,10 @@ export default function TicketWorkspace() {
                  <CardTitle className="flex items-center gap-2 text-sm"><PackageSearch className="h-4 w-4" />Patrimônio em atendimento</CardTitle>
                </CardHeader>
                <CardContent className="space-y-3">
-                 <Link to={`/patrimonio/${linkedAsset.id}`} className="block rounded-md border bg-muted/30 p-2 hover:bg-muted">
+                 <div className="block rounded-md border bg-muted/30 p-2">
                    <p className="font-mono text-xs text-primary">{linkedAsset.asset_code}</p>
                    <p className="text-sm font-medium">{linkedAsset.name}</p>
-                 </Link>
+                 </div>
                  <div className="space-y-1"><Label className="text-xs">Diagnóstico</Label><Textarea value={assetDiagnosis} onChange={(event) => setAssetDiagnosis(event.target.value)} placeholder="Defeito identificado e serviço realizado" className="min-h-20 text-xs" /></div>
                  <div className="grid grid-cols-2 gap-2">
                    <div className="space-y-1"><Label className="text-xs">Custo estimado</Label><Input inputMode="decimal" value={assetEstimatedCost} onChange={(event) => setAssetEstimatedCost(event.target.value)} placeholder="0,00" /></div>

@@ -22,13 +22,6 @@ import TicketWorkspace from "./pages/TicketWorkspace";
 import Admin from "./pages/Admin";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
-const AssetsDashboard = lazy(() => import("./pages/AssetsDashboard"));
-const AssetFormPage = lazy(() => import("./pages/AssetFormPage"));
-const AssetDetail = lazy(() => import("./pages/AssetDetail"));
-const AssetImport = lazy(() => import("./pages/AssetImport"));
-const AssetMovements = lazy(() => import("./pages/AssetMovements"));
-const AssetSettings = lazy(() => import("./pages/AssetSettings"));
-const AssetReports = lazy(() => import("./pages/AssetReports"));
 const Budgets = lazy(() => import("./pages/Budgets"));
 
 const queryClient = new QueryClient();
@@ -133,14 +126,6 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route path="/patrimonio" element={<ProtectedRoute requireAssetAccess><AssetsDashboard /></ProtectedRoute>} />
-        <Route path="/patrimonio/novo" element={<ProtectedRoute requireAssetAccess><AssetFormPage /></ProtectedRoute>} />
-        <Route path="/patrimonio/importar" element={<ProtectedRoute requireAssetAccess><AssetImport /></ProtectedRoute>} />
-        <Route path="/patrimonio/movimentacoes" element={<ProtectedRoute requireAssetAccess><AssetMovements /></ProtectedRoute>} />
-        <Route path="/patrimonio/configuracoes" element={<ProtectedRoute requireAssetAccess><AssetSettings /></ProtectedRoute>} />
-        <Route path="/patrimonio/:id" element={<ProtectedRoute requireAssetAccess><AssetDetail /></ProtectedRoute>} />
-        <Route path="/patrimonio/:id/editar" element={<ProtectedRoute requireAssetAccess><AssetFormPage /></ProtectedRoute>} />
-        <Route path="/relatorios/patrimonio" element={<ProtectedRoute requireAssetAccess><AssetReports /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
