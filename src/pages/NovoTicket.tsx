@@ -38,7 +38,6 @@ import { CategorySelect } from '@/components/tickets/CategorySelect';
 import { Checkbox } from '@/components/ui/checkbox';
 import { createTicket } from '@/lib/ticketActions';
 import { isEvaluatedFeedbackOutcome } from '@/lib/ticketFeedback';
-import { TICKET_SECTORS } from '@/lib/ticketSectors';
 
 const ticketSchema = z.object({
   titulo: z.string().min(5, 'Título deve ter no mínimo 5 caracteres').max(100, 'Título deve ter no máximo 100 caracteres'),
@@ -75,7 +74,6 @@ export default function NovoTicket() {
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
   const [tipo, setTipo] = useState<string>('TI');
-  const [setorDestino, setSetorDestino] = useState<string>('TI');
   const [categoria, setCategoria] = useState<string>('Outros');
   const [prioridade, setPrioridade] = useState<'baixa' | 'media' | 'alta' | 'critica'>('media');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -101,7 +99,6 @@ export default function NovoTicket() {
   // Reset categoria when tipo changes
   useEffect(() => {
     setCategoria('Outros');
-    setSetorDestino(tipo === 'Manutenção predial' ? 'Operações' : 'TI');
   }, [tipo]);
 
   useEffect(() => {
@@ -348,7 +345,6 @@ export default function NovoTicket() {
         titulo,
         descricao,
         tipo,
-        setorDestino,
         categoria,
         prioridade,
         solicitanteEmail: targetRequesterEmail,
@@ -568,21 +564,6 @@ export default function NovoTicket() {
                 <p className="text-xs text-muted-foreground">
                   {descricao.length}/2000 caracteres
                 </p>
-              </div>
-
-              {/* Prioridade */}
-              <div className="space-y-2">
-                <Label htmlFor="setorDestino" className="text-sm">Setor Destino *</Label>
-                <Select value={setorDestino} onValueChange={setSetorDestino}>
-                  <SelectTrigger id="setorDestino" className="w-full text-sm">
-                    <SelectValue placeholder="Selecione o setor de atendimento" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TICKET_SECTORS.map((sector) => (
-                      <SelectItem key={sector} value={sector}>{sector}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
 
               {/* Prioridade */}

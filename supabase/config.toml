@@ -6,9 +6,6 @@ verify_jwt = false
 [functions.ticket-actions]
 verify_jwt = true
 
-[functions.hub-sync]
-verify_jwt = false
-
 [functions.admin-user-actions]
 verify_jwt = true
 

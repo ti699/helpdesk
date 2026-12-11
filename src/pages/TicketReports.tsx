@@ -23,7 +23,6 @@ import { AccountMenu } from '@/components/AccountMenu';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AppHeader } from '@/components/AppHeader';
-import { TICKET_SECTORS } from '@/lib/ticketSectors';
 import { StatusMultiSelect } from '@/components/reports/StatusMultiSelect';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,7 +44,6 @@ interface ReportTicket {
   status: TicketStatus | null;
   prioridade: string | null;
   setor: string | null;
-  setor_destino: string;
   tipo: string | null;
   categoria: string | null;
   solicitante_id: string | null;
@@ -591,7 +589,7 @@ export default function TicketReports() {
     while (true) {
       let query = supabase
         .from('tickets')
-        .select('id, protocolo, titulo, status, prioridade, setor, setor_destino, tipo, categoria, solicitante_id, agente_id, created_at, resolved_at, closed_at, service_started_at, service_finished_at')
+        .select('id, protocolo, titulo, status, prioridade, setor, tipo, categoria, solicitante_id, agente_id, created_at, resolved_at, closed_at, service_started_at, service_finished_at')
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .range(from, from + pageSize - 1);
@@ -611,7 +609,7 @@ export default function TicketReports() {
       }
 
       if (setorFilter !== 'all') {
-        query = query.eq('setor_destino', setorFilter);
+        query = query.eq('setor', setorFilter);
       }
 
       if (statusFilters.length > 0) {
@@ -856,7 +854,7 @@ export default function TicketReports() {
       priorityRows: countBy(tickets, (ticket) => formatPriority(ticket.prioridade), 10),
       areaRows: countBy(tickets, (ticket) => ticket.tipo, 10),
       categoryRows: countBy(tickets, (ticket) => ticket.categoria),
-      sectorRows: countBy(tickets, (ticket) => ticket.setor_destino),
+      sectorRows: countBy(tickets, (ticket) => ticket.setor),
       requesterRows: countBy(tickets, (ticket) => ticket.solicitante_nome),
       executorRows: productivityRows.slice(0, 10).map((row) => ({
         label: row.name,
@@ -928,7 +926,7 @@ export default function TicketReports() {
       : 'Fechamento: não filtrado';
     doc.text(`${periodoPor === 'abertura' ? 'Abertura' : 'Conclusão'}: ${format(new Date(`${periodoInicio}T00:00:00`), 'dd/MM/yyyy')} até ${format(new Date(`${periodoFim}T00:00:00`), 'dd/MM/yyyy')}`, marginX, 38);
     doc.text(fechamentoLabel, marginX, 44);
-    doc.text(`Setor destino: ${setorFilter === 'all' ? 'Todos' : setorFilter} | Total considerado: ${stats.total}`, marginX, 50);
+    doc.text(`Setor: ${setorFilter === 'all' ? 'Todos' : setorFilter} | Total considerado: ${stats.total}`, marginX, 50);
 
     const summary = [
       ['Total', stats.total, [31, 41, 55]],
@@ -1133,7 +1131,7 @@ export default function TicketReports() {
               ticket.status ? statusLabels[ticket.status] : 'Não informado',
               formatPriority(ticket.prioridade),
               sanitizeReportText(ticket.tipo),
-              truncateReportText(ticket.setor_destino, 25),
+              truncateReportText(ticket.setor, 25),
               truncateReportText(`${ticket.solicitante_nome} / ${ticket.agente_nome}`, 34),
               truncateReportText(ticket.executor_names, 34),
               ticket.created_at ? format(new Date(ticket.created_at), 'dd/MM/yyyy HH:mm') : 'Sem data',
@@ -1268,16 +1266,8 @@ export default function TicketReports() {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Setor Destino</Label>
-              <Select value={setorFilter} onValueChange={setSetorFilter}>
-                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos</SelectItem>
-                  {TICKET_SECTORS.map((sector) => (
-                    <SelectItem key={sector} value={sector}>{sector}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label className="text-xs">Setor</Label>
+              <Input className="h-9" value={setorFilter === 'all' ? '' : setorFilter} onChange={(event) => setSetorFilter(event.target.value || 'all')} placeholder="Todos" />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Executor</Label>

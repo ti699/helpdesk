@@ -33,7 +33,6 @@ import { BulkActions } from '@/components/tickets/BulkActions';
 import { AppHeader } from '@/components/AppHeader';
 import { TicketSearch } from '@/components/tickets/TicketSearch';
 import { matchesTicketSearch } from '@/lib/ticketSearch';
-import { TICKET_SECTORS } from '@/lib/ticketSectors';
 
 export type TicketStatus = 'aberto' | 'em_andamento' | 'aguardando_resposta' | 'resolvido' | 'fechado';
 
@@ -45,7 +44,6 @@ interface TicketData {
   prioridade: string;
   tipo: string | null;
   categoria: string | null;
-  setor_destino: string;
   created_at: string;
 }
 
@@ -72,7 +70,6 @@ export default function Index() {
   // Filters
   const [statusFilter, setStatusFilter] = useState<TicketStatus[]>([]);
   const [tipoFilter, setTipoFilter] = useState('all');
-  const [setorDestinoFilter, setSetorDestinoFilter] = useState('all');
   const [periodoInicio, setPeriodoInicio] = useState('');
   const [periodoFim, setPeriodoFim] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -115,13 +112,13 @@ export default function Index() {
     if (user) {
       fetchTickets();
     }
-  }, [user, statusFilter, tipoFilter, periodoInicio, periodoFim, setorDestinoFilter]);
+  }, [user, statusFilter, tipoFilter, periodoInicio, periodoFim]);
 
   const fetchTickets = async () => {
     try {
       let query = supabase
         .from('tickets')
-        .select('id, protocolo, titulo, status, prioridade, tipo, categoria, setor_destino, created_at')
+        .select('id, protocolo, titulo, status, prioridade, tipo, categoria, created_at')
         .eq('solicitante_id', user?.id)
         .order('created_at', { ascending: false });
 
@@ -131,9 +128,6 @@ export default function Index() {
       
       if (tipoFilter !== 'all') {
         query = query.eq('tipo', tipoFilter);
-      }
-      if (setorDestinoFilter !== 'all') {
-        query = query.eq('setor_destino', setorDestinoFilter);
       }
       
       if (periodoInicio) {
@@ -341,8 +335,6 @@ export default function Index() {
                   onPeriodoInicioChange={setPeriodoInicio}
                   periodoFim={periodoFim}
                   onPeriodoFimChange={setPeriodoFim}
-                  setorFilter={setorDestinoFilter}
-                  onSetorChange={setSetorDestinoFilter}
                   showTipoFilter={true}
                   showAdvancedFilters={false}
                   onExportPDF={handleExportPDF}
@@ -426,7 +418,6 @@ export default function Index() {
                               {ticket.tipo === 'Manutenção predial' ? 'Manutenção' : ticket.tipo}
                             </Badge>
                           )}
-                          <Badge variant="outline" className="text-xs flex-shrink-0">{ticket.setor_destino}</Badge>
                         </div>
                         <p className="mt-1 font-medium text-sm line-clamp-1">{ticket.titulo}</p>
                         <p className="text-xs text-muted-foreground line-clamp-1">

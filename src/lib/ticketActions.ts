@@ -7,7 +7,6 @@ type TicketActionName =
   | 'create_ticket'
   | 'add_message'
   | 'update_status'
-  | 'update_priority'
   | 'start_service'
   | 'finish_service'
   | 'update_asset_service'
@@ -27,7 +26,6 @@ export interface CreateTicketPayload {
   titulo: string;
   descricao: string;
   tipo: string;
-  setorDestino: string;
   categoria: string;
   prioridade: TicketPriority;
   solicitanteEmail?: string;
@@ -94,12 +92,6 @@ export const updateTicketStatus = (ticketId: string, status: TicketStatus) =>
   invokeTicketAction<{ ok: boolean; unchanged?: boolean; status?: TicketStatus }>('update_status', {
     ticketId,
     status,
-  });
-
-export const updateTicketPriority = (ticketId: string, priority: TicketPriority) =>
-  invokeTicketAction<{ ok: boolean; prioridade: TicketPriority }>('update_priority', {
-    ticketId,
-    priority,
   });
 
 export const startTicketService = (

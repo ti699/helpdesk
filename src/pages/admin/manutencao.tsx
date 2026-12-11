@@ -11,7 +11,6 @@ export default function AdminManutencao() {
 				titulo: payload.title,
 				descricao: payload.description,
 				tipo: 'Manutenção predial',
-				setorDestino: 'Operações',
 				categoria: 'Outros',
 				prioridade: 'media',
 				anexos: { imagens: [], arquivos: [], audio: null },

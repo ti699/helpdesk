@@ -551,12 +551,7 @@ export type Database = {
           service_finished_at: string | null
           service_started_at: string | null
           setor: string | null
-          setor_destino: string
-          trello_card_id: string | null
-          trello_board_id: string | null
-          hub_ticket_id: string | null
-          solicitante_nome_externo: string | null
-          solicitante_id: string | null
+          solicitante_id: string
           status: Database["public"]["Enums"]["ticket_status"] | null
           tipo: string | null
           titulo: string
@@ -582,12 +577,7 @@ export type Database = {
           service_finished_at?: string | null
           service_started_at?: string | null
           setor?: string | null
-          setor_destino?: string
-          trello_card_id?: string | null
-          trello_board_id?: string | null
-          hub_ticket_id?: string | null
-          solicitante_nome_externo?: string | null
-          solicitante_id?: string | null
+          solicitante_id: string
           status?: Database["public"]["Enums"]["ticket_status"] | null
           tipo?: string | null
           titulo: string
@@ -613,11 +603,6 @@ export type Database = {
           service_finished_at?: string | null
           service_started_at?: string | null
           setor?: string | null
-          setor_destino?: string
-          trello_card_id?: string | null
-          trello_board_id?: string | null
-          hub_ticket_id?: string | null
-          solicitante_nome_externo?: string | null
           solicitante_id?: string
           status?: Database["public"]["Enums"]["ticket_status"] | null
           tipo?: string | null

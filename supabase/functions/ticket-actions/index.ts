@@ -18,7 +18,6 @@ type AppRole = "solicitante" | "agente_ti" | "agente_manutencao" | "admin";
 type TicketStatus = "aberto" | "em_andamento" | "aguardando_resposta" | "resolvido" | "fechado";
 type TicketPriority = "baixa" | "media" | "alta" | "critica";
 type TicketType = "TI" | "Manutenção predial";
-type SyncEvent = "created" | "comment" | "priority_changed" | "status_changed" | "closed";
 
 interface Profile {
   id: string;
@@ -45,11 +44,6 @@ interface TicketRecord {
   service_started_at: string | null;
   service_finished_at: string | null;
   asset_id: string | null;
-  setor_destino: string;
-  trello_card_id: string | null;
-  trello_board_id: string | null;
-  hub_ticket_id: string | null;
-  solicitante_nome_externo: string | null;
 }
 
 interface Recipient {
@@ -92,7 +86,7 @@ const serviceRoleAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
 const admin = serviceRoleAdmin;
 
 const ticketSelect =
-  "id, protocolo, titulo, descricao, status, prioridade, tipo, setor, setor_destino, trello_card_id, trello_board_id, hub_ticket_id, solicitante_nome_externo, solicitante_id, agente_id, resolved_at, closed_at, service_started_at, service_finished_at, asset_id";
+  "id, protocolo, titulo, descricao, status, prioridade, tipo, setor, solicitante_id, agente_id, resolved_at, closed_at, service_started_at, service_finished_at, asset_id";
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -101,79 +95,6 @@ const jsonResponse = (body: unknown, status = 200) =>
   });
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
-
-const sendHubSync = (
-  ticket: TicketRecord,
-  event: SyncEvent,
-  actorName: string,
-  message?: string,
-) => {
-  const hubApiUrl = Deno.env.get("HUB_API_URL")?.replace(/\/+$/, "");
-  const secret = Deno.env.get("HUB_SYNC_SECRET");
-  if (!hubApiUrl || !secret) {
-    console.warn("[ticket-actions] Hub sync skipped: HUB_API_URL or HUB_SYNC_SECRET is not configured");
-    return;
-  }
-
-  const delivery = (async () => {
-    const [requesterResult, assigneeResult] = await Promise.all([
-      ticket.solicitante_id
-        ? admin.from("profiles").select("nome").eq("id", ticket.solicitante_id).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-      ticket.agente_id
-        ? admin.from("profiles").select("nome").eq("id", ticket.agente_id).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-    ]);
-    if (requesterResult.error || assigneeResult.error) {
-      throw new Error(requesterResult.error?.message || assigneeResult.error?.message);
-    }
-
-    const payload = {
-      event,
-      protocol: ticket.protocolo,
-      sector: ticket.setor_destino,
-      title: ticket.titulo,
-      description: ticket.descricao,
-      priority: ticket.prioridade,
-      status: ticket.status,
-      requester_name: requesterResult.data?.nome || ticket.solicitante_nome_externo || "Usuário",
-      assignee_name: assigneeResult.data?.nome || "",
-      actor_name: actorName,
-      source: "HELPDESK",
-      trello_card_id: ticket.trello_card_id,
-      ...(message ? { message } : {}),
-    };
-
-    const result = await fetch(`${hubApiUrl}/api/kanban/webhooks/helpdesk`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-sync-secret": secret,
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!result.ok) {
-      console.error("[ticket-actions] Hub sync rejected the event", {
-        event,
-        protocol: ticket.protocolo,
-        status: result.status,
-        response: (await result.text()).slice(0, 500),
-      });
-    }
-  })().catch((error) => {
-    console.error("[ticket-actions] Hub sync failed", { event, protocol: ticket.protocolo, error });
-  });
-
-  const edgeRuntime = (globalThis as typeof globalThis & {
-    EdgeRuntime?: { waitUntil: (promise: Promise<unknown>) => void };
-  }).EdgeRuntime;
-  if (edgeRuntime) {
-    edgeRuntime.waitUntil(delivery);
-  } else {
-    void delivery;
-  }
-};
 
 const uniqueRecipients = (recipients: Recipient[]) => {
   const seen = new Set<string>();
@@ -553,16 +474,12 @@ const handleCreateTicket = async (
   context: Awaited<ReturnType<typeof getUserAndRole>>,
 ) => {
   const ticketType = payload.tipo as TicketType;
-  const sector = typeof payload.setorDestino === "string" ? payload.setorDestino.trim() : "";
   const solicitanteEmail = typeof payload.solicitanteEmail === "string"
     ? payload.solicitanteEmail.trim()
     : "";
 
   if (!["TI", "Manutenção predial"].includes(ticketType)) {
     throw new HttpError(400, "Tipo de ticket inválido");
-  }
-  if (!["TI", "Marketing", "RH", "Financeiro", "Operações"].includes(sector)) {
-    throw new HttpError(400, "Setor destino inválido");
   }
 
   const requester = solicitanteEmail
@@ -612,7 +529,6 @@ const handleCreateTicket = async (
       tipo: ticketType,
       categoria: payload.categoria ? String(payload.categoria) : null,
       setor: requester.setor || null,
-      setor_destino: sector,
       prioridade: (payload.prioridade || "media") as TicketPriority,
       anexos: payload.anexos || { imagens: [], arquivos: [], audio: null },
       asset_id: assetId,
@@ -625,7 +541,6 @@ const handleCreateTicket = async (
   }
 
   const ticket = data as TicketRecord;
-  sendHubSync(ticket, "created", context.profile.nome);
   const ticketPayload = buildTicketPayload(ticket, requester);
   const departmentRecipients = await getDepartmentRecipients(ticket.tipo);
 
@@ -736,38 +651,7 @@ const handleAddMessage = async (
     recipients,
   );
 
-  sendHubSync(ticket, "comment", context.profile.nome, message);
   return { ok: true };
-};
-
-const handleUpdatePriority = async (
-  payload: Record<string, unknown>,
-  context: Awaited<ReturnType<typeof getUserAndRole>>,
-) => {
-  const ticketId = String(payload.ticketId || "");
-  const priority = String(payload.priority || "") as TicketPriority;
-  if (!ticketId || !["baixa", "media", "alta", "critica"].includes(priority)) {
-    throw new HttpError(400, "Prioridade inválida");
-  }
-
-  const currentTicket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.role, currentTicket)) {
-    throw new HttpError(403, "Você não tem permissão para alterar a prioridade deste ticket");
-  }
-  if (currentTicket.prioridade === priority) {
-    return { ok: true, prioridade: priority, unchanged: true };
-  }
-
-  const { data, error } = await admin.from("tickets")
-    .update({ prioridade: priority })
-    .eq("id", ticketId)
-    .select(ticketSelect)
-    .single();
-  if (error || !data) throw new HttpError(400, error?.message || "Não foi possível atualizar a prioridade");
-
-  const ticket = data as TicketRecord;
-  sendHubSync(ticket, "priority_changed", context.profile.nome);
-  return { ok: true, prioridade: priority };
 };
 
 const handleUpdateStatus = async (
@@ -858,11 +742,6 @@ const handleUpdateStatus = async (
   }
 
   const ticket = data as TicketRecord;
-  sendHubSync(
-    ticket,
-    newStatus === "fechado" ? "closed" : "status_changed",
-    context.profile.nome,
-  );
   const statusLabel = getStatusLabel(newStatus);
 
   const { error: interactionError } = await admin.from("interactions").insert({
@@ -979,9 +858,6 @@ const handleStartService = async (
   if (ticketError || !updatedTicket) {
     throw new HttpError(400, ticketError?.message || "Não foi possível atualizar o ticket");
   }
-  if (ticket.status !== "em_andamento") {
-    sendHubSync(updatedTicket as TicketRecord, "status_changed", context.profile.nome);
-  }
 
   const executorLabel = executors.map((executor) => `${executor.name} (${executor.specialty})`).join(", ");
   const message = `Serviço iniciado em ${formatDateTime(startedAt)}. Executor(es): ${executorLabel}${notes ? `. Observação: ${notes}` : ""}`;
@@ -1082,7 +958,6 @@ const handleFinishService = async (
   if (ticketError || !updatedTicket) {
     throw new HttpError(400, ticketError?.message || "Não foi possível encerrar o serviço");
   }
-  sendHubSync(updatedTicket as TicketRecord, "status_changed", context.profile.nome);
 
   const { data: executorRows } = await admin
     .from("ticket_service_session_executors")
@@ -1219,7 +1094,6 @@ const handleSubmitFeedback = async (
   }
 
   const finalTicket = closedTicket as TicketRecord;
-  sendHubSync(finalTicket, "closed", context.profile.nome);
   const { error: interactionError } = await admin.from("interactions").insert({
     ticket_id: ticketId,
     autor_id: context.user.id,
@@ -1273,7 +1147,6 @@ const handleRecordNoReopenFeedback = async (
 
   if (wasResolved) {
     const ticket = await getTicket(ticketId);
-    sendHubSync(ticket, "closed", context.profile.nome);
     const requester = await getTicketRequester(ticket);
     const departmentRecipients = await getDepartmentRecipients(ticket.tipo);
     const ticketPayload = buildTicketPayload(ticket, requester, {
@@ -1335,7 +1208,6 @@ const handleReopenTicketFromFeedback = async (
   }
 
   const ticket = data as TicketRecord;
-  sendHubSync(ticket, "status_changed", context.profile.nome);
   const reopenMessage = reason
     ? `Solicitante informou que a solicitação não foi resolvida e reabriu o ticket. Motivo: ${reason}`
     : "Solicitante informou que a solicitação não foi resolvida e reabriu o ticket.";
@@ -1395,8 +1267,6 @@ const handler = async (req: Request): Promise<Response> => {
           return handleCreateTicket(body.payload || {}, context);
         case "add_message":
           return handleAddMessage(body.payload || {}, context);
-        case "update_priority":
-          return handleUpdatePriority(body.payload || {}, context);
         case "update_status":
           return handleUpdateStatus(body.payload || {}, context);
         case "start_service":
