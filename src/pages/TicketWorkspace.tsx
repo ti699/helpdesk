@@ -41,7 +41,7 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getSignedUrl, getSignedUrls } from '@/lib/storage';
-import { addTicketMessage, finishTicketService, startTicketService, updateTicketAssetService, updateTicketStatus } from '@/lib/ticketActions';
+import { addTicketMessage, finishTicketService, startTicketService, updateTicketAssetService, updateTicketPriority, updateTicketStatus } from '@/lib/ticketActions';
 
 type TicketStatus = 'aberto' | 'em_andamento' | 'aguardando_resposta' | 'resolvido' | 'fechado';
 type TicketPriority = 'baixa' | 'media' | 'alta' | 'critica';
@@ -117,6 +117,8 @@ interface TicketData {
   prioridade: TicketPriority;
   tipo: string | null;
   setor: string | null;
+  setor_destino: string;
+  solicitante_nome_externo: string | null;
   anexos: {
     imagens: string[];
     arquivos: string[];
@@ -446,8 +448,7 @@ export default function TicketWorkspace() {
   const updatePriority = async (newPriority: TicketPriority) => {
     setUpdatingPriority(true);
     try {
-      const { error } = await supabase.from('tickets').update({ prioridade: newPriority }).eq('id', id);
-      if (error) throw error;
+      await updateTicketPriority(id, newPriority);
       setTicket(prev => prev ? { ...prev, prioridade: newPriority } : null);
       toast({ title: 'Prioridade atualizada!' });
     } catch (error) {
@@ -511,7 +512,7 @@ export default function TicketWorkspace() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge="Atendimento" actions={<Sheet>
+      <AppHeader title={ticket.titulo} subtitle={`${ticket.protocolo} · Destino: ${ticket.setor_destino}`} badge="Atendimento" actions={<Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" size="icon" className="h-9 w-9 md:hidden">
                   <Settings2 className="h-5 w-5" />
@@ -848,7 +849,7 @@ export default function TicketWorkspace() {
                     <AvatarFallback>{ticket.solicitante?.nome?.[0] || 'U'}</AvatarFallback>
                  </Avatar>
                  <div>
-                    <p className="text-sm font-medium">{ticket.solicitante?.nome}</p>
+                    <p className="text-sm font-medium">{ticket.solicitante?.nome || ticket.solicitante_nome_externo || 'Solicitante externo'}</p>
                     <p className="text-xs text-muted-foreground">{ticket.solicitante?.email}</p>
                     <p className="text-xs text-muted-foreground">{ticket.solicitante?.setor}</p>
                  </div>

@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/webhooks/hub-sync",
+      "destination": "https://cfuiwcrebpobiykdgucw.supabase.co/functions/v1/hub-sync"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -11,6 +11,7 @@ export default function AdminTi() {
 				titulo: payload.title,
 				descricao: payload.description,
 				tipo: 'TI',
+				setorDestino: 'TI',
 				categoria: 'Outros',
 				prioridade: 'media',
 				anexos: { imagens: [], arquivos: [], audio: null },

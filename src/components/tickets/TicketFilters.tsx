@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Filter, X } from 'lucide-react';
+import { TICKET_SECTORS } from '@/lib/ticketSectors';
 import {
   Select,
   SelectTrigger,
@@ -269,23 +270,19 @@ export function TicketFilters({
                 </div>
               )}
 
-              {/* Setor */}
+              {/* Setor Destino */}
               {onSetorChange && (
                 <div className="space-y-2">
-                  <Label className="text-xs sm:text-sm">Setor</Label>
+                  <Label className="text-xs sm:text-sm">Setor Destino</Label>
                   <Select value={setorFilter || 'all'} onValueChange={onSetorChange}>
                     <SelectTrigger className="text-xs sm:text-sm">
-                      <SelectValue placeholder="Todos os Setores" />
+                      <SelectValue placeholder="Todos os setores de destino" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Todos os Setores</SelectItem>
-                      <SelectItem value="Administrativo">Administrativo</SelectItem>
-                      <SelectItem value="Comercial">Comercial</SelectItem>
-                      <SelectItem value="Financeiro">Financeiro</SelectItem>
-                      <SelectItem value="Marketing">Marketing</SelectItem>
-                      <SelectItem value="Operações">Operações</SelectItem>
-                      <SelectItem value="Recursos Humanos">RH</SelectItem>
-                      <SelectItem value="TI">TI</SelectItem>
+                      <SelectItem value="all">Todos os setores</SelectItem>
+                      {TICKET_SECTORS.map((sector) => (
+                        <SelectItem key={sector} value={sector}>{sector}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

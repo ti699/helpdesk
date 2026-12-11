@@ -59,6 +59,8 @@ interface TicketData {
   status: TicketStatus;
   prioridade: string;
   setor: string | null;
+  setor_destino: string;
+  solicitante_nome_externo: string | null;
   tipo: string | null;
   categoria: string | null;
   anexos: {
@@ -253,6 +255,8 @@ export default function TicketDetail() {
           status,
           prioridade,
           setor,
+          setor_destino,
+          solicitante_nome_externo,
           tipo,
           categoria,
           anexos,
@@ -692,6 +696,7 @@ export default function TicketDetail() {
               {ticket.tipo && <span className="hidden sm:inline">• {ticket.tipo}</span>}
               {ticket.categoria && <span className="hidden xs:inline">• {ticket.categoria}</span>}
               {ticket.setor && <span className="hidden sm:inline">• {ticket.setor}</span>}
+              <span className="hidden sm:inline">• Destino: {ticket.setor_destino}</span>
             </div>
 
             {linkedAsset && (

@@ -45,6 +45,7 @@ interface TicketData {
   status: TicketStatus;
   prioridade: string;
   setor: string | null;
+  setor_destino: string;
   tipo: string | null;
   categoria: string | null;
   created_at: string;
@@ -201,7 +202,7 @@ export default function Dashboard() {
     if (periodoFim) params.set('periodoFim', periodoFim);
     if (fechadoInicio) params.set('fechadoInicio', fechadoInicio);
     if (fechadoFim) params.set('fechadoFim', fechadoFim);
-    if (setorFilter && setorFilter !== 'all') params.set('setor', setorFilter);
+    if (setorFilter && setorFilter !== 'all') params.set('setor_destino', setorFilter);
 
     navigate(`/relatorios/tickets${params.toString() ? `?${params.toString()}` : ''}`);
   };
@@ -269,6 +270,7 @@ export default function Dashboard() {
           status,
           prioridade,
           setor,
+          setor_destino,
           tipo,
           categoria,
           created_at,
@@ -309,7 +311,7 @@ export default function Dashboard() {
       }
       
       if (setorFilter !== 'all') {
-        query = query.eq('setor', setorFilter);
+        query = query.eq('setor_destino', setorFilter);
       }
 
       const { data: ticketsData, error } = await query.limit(100);
@@ -370,7 +372,7 @@ export default function Dashboard() {
 
         // setor
         if (setorFilter && setorFilter !== 'all') {
-          baseQuery = baseQuery.eq('setor', setorFilter);
+          baseQuery = baseQuery.eq('setor_destino', setorFilter);
         }
 
         // period filters (created_at by default, optionally use updated_at)
@@ -451,7 +453,7 @@ export default function Dashboard() {
           .not('resolved_at', 'is', null);
 
         if (setorFilter && setorFilter !== 'all') {
-          resolutionQuery = resolutionQuery.eq('setor', setorFilter);
+          resolutionQuery = resolutionQuery.eq('setor_destino', setorFilter);
         }
 
         if (periodoInicio) {
@@ -496,7 +498,7 @@ export default function Dashboard() {
           .not('service_finished_at', 'is', null);
 
         if (setorFilter && setorFilter !== 'all') {
-          executionQuery = executionQuery.eq('setor', setorFilter);
+          executionQuery = executionQuery.eq('setor_destino', setorFilter);
         }
 
         if (periodoInicio) {
@@ -823,6 +825,7 @@ export default function Dashboard() {
                           <span className="line-clamp-1">{ticket.solicitante?.nome || 'Usuário'}</span>
                           {ticket.categoria && <span className="hidden xs:inline">• {ticket.categoria}</span>}
                           {ticket.setor && <span className="hidden sm:inline">• {ticket.setor}</span>}
+                          <span className="hidden sm:inline">• Destino: {ticket.setor_destino}</span>
                           <span className="hidden xs:inline">• {format(new Date(ticket.created_at), "dd/MM 'às' HH:mm", { locale: ptBR })}</span>
                           <span className="xs:hidden">{format(new Date(ticket.created_at), "dd/MM", { locale: ptBR })}</span>
                         </div>
