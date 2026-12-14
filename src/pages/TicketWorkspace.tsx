@@ -41,7 +41,7 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getSignedUrl, getSignedUrls } from '@/lib/storage';
-import { addTicketMessage, finishTicketService, startTicketService, updateTicketAssetService, updateTicketStatus } from '@/lib/ticketActions';
+import { addTicketMessage, finishTicketService, startTicketService, updateTicketAssetService, updateTicketPriority, updateTicketStatus } from '@/lib/ticketActions';
 
 type TicketStatus = 'aberto' | 'em_andamento' | 'aguardando_resposta' | 'resolvido' | 'fechado';
 type TicketPriority = 'baixa' | 'media' | 'alta' | 'critica';
@@ -446,12 +446,16 @@ export default function TicketWorkspace() {
   const updatePriority = async (newPriority: TicketPriority) => {
     setUpdatingPriority(true);
     try {
-      const { error } = await supabase.from('tickets').update({ prioridade: newPriority }).eq('id', id);
-      if (error) throw error;
+      if (!id) return;
+      await updateTicketPriority(id, newPriority);
       setTicket(prev => prev ? { ...prev, prioridade: newPriority } : null);
       toast({ title: 'Prioridade atualizada!' });
-    } catch (error) {
-      toast({ title: 'Erro', variant: 'destructive' });
+    } catch (error: unknown) {
+      toast({
+        title: 'Erro',
+        description: error instanceof Error ? error.message : 'Não foi possível atualizar a prioridade.',
+        variant: 'destructive',
+      });
     } finally {
       setUpdatingPriority(false);
     }

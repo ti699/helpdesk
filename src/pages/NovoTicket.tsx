@@ -76,6 +76,7 @@ export default function NovoTicket() {
   const [tipo, setTipo] = useState<string>('TI');
   const [categoria, setCategoria] = useState<string>('Outros');
   const [prioridade, setPrioridade] = useState<'baixa' | 'media' | 'alta' | 'critica'>('media');
+  const [destinationSector, setDestinationSector] = useState('none');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -347,6 +348,7 @@ export default function NovoTicket() {
         tipo,
         categoria,
         prioridade,
+        destinationSector: destinationSector === 'none' ? undefined : destinationSector,
         solicitanteEmail: targetRequesterEmail,
         assetId: assetId === 'none' ? undefined : assetId,
         anexos: {
@@ -508,6 +510,23 @@ export default function NovoTicket() {
               <div className="space-y-2">
                 <Label htmlFor="categoria" className="text-sm">Categoria *</Label>
                 <CategorySelect tipo={tipo} value={categoria} onValueChange={setCategoria} />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="destinationSector" className="text-sm">Setor Destino (opcional)</Label>
+                <Select value={destinationSector} onValueChange={setDestinationSector}>
+                  <SelectTrigger id="destinationSector" className="w-full text-sm">
+                    <SelectValue placeholder="Selecione um setor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Sem setor definido</SelectItem>
+                    <SelectItem value="TI">TI</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
+                    <SelectItem value="RH">RH</SelectItem>
+                    <SelectItem value="Financeiro">Financeiro</SelectItem>
+                    <SelectItem value="Operações">Operações</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Título */}

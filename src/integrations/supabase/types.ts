@@ -543,7 +543,9 @@ export type Database = {
           closed_at: string | null
           created_at: string | null
           created_by_id: string | null
+          destination_sector: string | null
           descricao: string
+          hub_ticket_id: string | null
           id: string
           prioridade: Database["public"]["Enums"]["ticket_priority"] | null
           protocolo: string
@@ -553,6 +555,8 @@ export type Database = {
           setor: string | null
           solicitante_id: string
           status: Database["public"]["Enums"]["ticket_status"] | null
+          trello_board_id: string | null
+          trello_card_id: string | null
           tipo: string | null
           titulo: string
           updated_at: string | null
@@ -569,7 +573,9 @@ export type Database = {
           closed_at?: string | null
           created_at?: string | null
           created_by_id?: string | null
+          destination_sector?: string | null
           descricao: string
+          hub_ticket_id?: string | null
           id?: string
           prioridade?: Database["public"]["Enums"]["ticket_priority"] | null
           protocolo?: string
@@ -579,6 +585,8 @@ export type Database = {
           setor?: string | null
           solicitante_id: string
           status?: Database["public"]["Enums"]["ticket_status"] | null
+          trello_board_id?: string | null
+          trello_card_id?: string | null
           tipo?: string | null
           titulo: string
           updated_at?: string | null
@@ -595,7 +603,9 @@ export type Database = {
           closed_at?: string | null
           created_at?: string | null
           created_by_id?: string | null
+          destination_sector?: string | null
           descricao?: string
+          hub_ticket_id?: string | null
           id?: string
           prioridade?: Database["public"]["Enums"]["ticket_priority"] | null
           protocolo?: string
@@ -605,6 +615,8 @@ export type Database = {
           setor?: string | null
           solicitante_id?: string
           status?: Database["public"]["Enums"]["ticket_status"] | null
+          trello_board_id?: string | null
+          trello_card_id?: string | null
           tipo?: string | null
           titulo?: string
           updated_at?: string | null
