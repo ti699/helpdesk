@@ -377,25 +377,51 @@ const handleEditTicket = async (
   context: Awaited<ReturnType<typeof getUserAndRole>>,
 ) => {
   const ticketId = String(payload.ticketId || "").trim();
-  const title = typeof payload.titulo === "string" ? payload.titulo.trim() : "";
-  const description = typeof payload.descricao === "string" ? payload.descricao.trim() : "";
   const type = typeof payload.tipo === "string" ? payload.tipo.trim() : "";
-  const category = typeof payload.categoria === "string" ? payload.categoria.trim() : "";
   const destinationSector = typeof payload.destinationSector === "string"
     ? payload.destinationSector.trim() || null
     : null;
 
-  if (!ticketId || title.length < 5 || title.length > 100) {
-    throw new HttpError(400, "Informe um título entre 5 e 100 caracteres");
-  }
-  if (description.length < 10 || description.length > 2000) {
-    throw new HttpError(400, "Informe uma descrição entre 10 e 2000 caracteres");
-  }
-  if (!type || type.length > 120 || !category || category.length > 120) {
-    throw new HttpError(400, "Tipo e causa/categoria são obrigatórios e devem ter até 120 caracteres");
+  if (!ticketId || !type || type.length > 120) {
+    throw new HttpError(400, "Informe um tipo de atendimento com até 120 caracteres");
   }
   if (destinationSector && destinationSector.length > 120) {
     throw new HttpError(400, "O setor de destino deve ter até 120 caracteres");
+  }
+
+  const updates: {
+    tipo: string;
+    destination_sector: string | null;
+    audit_actor_id: string;
+    titulo?: string;
+    descricao?: string;
+    categoria?: string;
+  } = {
+    tipo: type,
+    destination_sector: destinationSector,
+    audit_actor_id: context.user.id,
+  };
+
+  if (payload.titulo !== undefined) {
+    const title = typeof payload.titulo === "string" ? payload.titulo.trim() : "";
+    if (title.length < 5 || title.length > 100) {
+      throw new HttpError(400, "Informe um título entre 5 e 100 caracteres");
+    }
+    updates.titulo = title;
+  }
+  if (payload.descricao !== undefined) {
+    const description = typeof payload.descricao === "string" ? payload.descricao.trim() : "";
+    if (description.length < 10 || description.length > 2000) {
+      throw new HttpError(400, "Informe uma descrição entre 10 e 2000 caracteres");
+    }
+    updates.descricao = description;
+  }
+  if (payload.categoria !== undefined) {
+    const category = typeof payload.categoria === "string" ? payload.categoria.trim() : "";
+    if (!category || category.length > 120) {
+      throw new HttpError(400, "Informe uma causa/categoria com até 120 caracteres");
+    }
+    updates.categoria = category;
   }
 
   const currentTicket = await getTicket(ticketId);
@@ -405,14 +431,7 @@ const handleEditTicket = async (
 
   const { data, error } = await admin
     .from("tickets")
-    .update({
-      titulo: title,
-      descricao: description,
-      tipo: type,
-      categoria: category,
-      destination_sector: destinationSector,
-      audit_actor_id: context.user.id,
-    })
+    .update(updates)
     .eq("id", ticketId)
     .eq("status", "aberto")
     .select(ticketSelect)

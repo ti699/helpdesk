@@ -49,11 +49,11 @@ export interface CreateTicketResult {
 
 export interface EditTicketPayload {
   ticketId: string;
-  titulo: string;
-  descricao: string;
   tipo: string;
-  categoria: string;
   destinationSector: string | null;
+  titulo?: string;
+  descricao?: string;
+  categoria?: string;
 }
 
 const invokeTicketAction = async <T>(

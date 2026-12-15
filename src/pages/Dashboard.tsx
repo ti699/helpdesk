@@ -34,6 +34,9 @@ import { BulkActions } from '@/components/tickets/BulkActions';
 import { AppHeader } from '@/components/AppHeader';
 import { TicketSearch } from '@/components/tickets/TicketSearch';
 import { matchesTicketSearch } from '@/lib/ticketSearch';
+import { TicketEditDialog } from '@/components/tickets/TicketEditDialog';
+import { TicketQuickViewDialog } from '@/components/tickets/TicketQuickViewDialog';
+import { canEditOpenTicket } from '@/lib/ticketPermissions';
 
 type TicketStatus = 'aberto' | 'em_andamento' | 'aguardando_resposta' | 'resolvido' | 'fechado';
 type TicketStatsQuery = ReturnType<ReturnType<typeof supabase.from>['select']>;
@@ -48,6 +51,9 @@ interface TicketData {
   tipo: string | null;
   categoria: string | null;
   created_at: string;
+  solicitante_id: string;
+  agente_id: string | null;
+  destination_sector: string | null;
   resolved_at: string | null;
   closed_at: string | null;
   service_started_at: string | null;
@@ -300,6 +306,7 @@ export default function Dashboard() {
           service_started_at,
           service_finished_at,
           solicitante_id,
+          agente_id,
           destination_sector
         `)
         .order('created_at', { ascending: false });
@@ -852,6 +859,16 @@ export default function Dashboard() {
                         </div>
                       </div>
                     </Link>
+                    <div className="flex flex-shrink-0 items-center gap-2">
+                      <TicketQuickViewDialog ticketId={ticket.id} />
+                      <TicketEditDialog
+                        ticket={ticket}
+                        canEdit={canEditOpenTicket(ticket, user?.id, role, profile?.setor)}
+                        onSaved={fetchTickets}
+                        compact
+                        routingOnly
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

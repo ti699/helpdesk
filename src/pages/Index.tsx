@@ -33,6 +33,9 @@ import { BulkActions } from '@/components/tickets/BulkActions';
 import { AppHeader } from '@/components/AppHeader';
 import { TicketSearch } from '@/components/tickets/TicketSearch';
 import { matchesTicketSearch } from '@/lib/ticketSearch';
+import { TicketEditDialog } from '@/components/tickets/TicketEditDialog';
+import { TicketQuickViewDialog } from '@/components/tickets/TicketQuickViewDialog';
+import { canEditOpenTicket } from '@/lib/ticketPermissions';
 
 export type TicketStatus = 'aberto' | 'em_andamento' | 'aguardando_resposta' | 'resolvido' | 'fechado';
 
@@ -45,6 +48,9 @@ interface TicketData {
   tipo: string | null;
   categoria: string | null;
   created_at: string;
+  solicitante_id: string;
+  agente_id: string | null;
+  destination_sector: string | null;
 }
 
 const statusConfig: Record<TicketStatus, { label: string; color: string; icon: React.ReactNode }> = {
@@ -118,7 +124,7 @@ export default function Index() {
     try {
       let query = supabase
         .from('tickets')
-        .select('id, protocolo, titulo, status, prioridade, tipo, categoria, created_at')
+        .select('id, protocolo, titulo, status, prioridade, tipo, categoria, created_at, solicitante_id, agente_id, destination_sector')
         .eq('solicitante_id', user?.id)
         .order('created_at', { ascending: false });
 
@@ -426,6 +432,16 @@ export default function Index() {
                         </p>
                       </div>
                     </Link>
+                    <div className="flex flex-shrink-0 items-center gap-2">
+                      <TicketQuickViewDialog ticketId={ticket.id} />
+                      <TicketEditDialog
+                        ticket={ticket}
+                        canEdit={canEditOpenTicket(ticket, user?.id, role, profile?.setor)}
+                        onSaved={fetchTickets}
+                        compact
+                        routingOnly
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
