@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { noDestinationSector } from '@/lib/ticketSectors';
@@ -60,14 +60,29 @@ export function TicketSectorSelect({ id, value, onValueChange, includeNoSector =
         <SelectValue placeholder="Selecione um setor" />
       </SelectTrigger>
       <SelectContent>
-        {includeNoSector && <SelectItem value={noDestinationSector}>Sem setor definido</SelectItem>}
-        {loading && <SelectLabel>Carregando setores...</SelectLabel>}
-        {!loading && availableSectors.length === 0 && (
-          <SelectLabel>Nenhum setor cadastrado</SelectLabel>
+        {includeNoSector && (
+          <SelectGroup>
+            <SelectItem value={noDestinationSector}>Sem setor definido</SelectItem>
+          </SelectGroup>
         )}
-        {availableSectors.map((sector) => (
-          <SelectItem key={sector} value={sector}>{sector}</SelectItem>
-        ))}
+        {loading && (
+          <SelectGroup>
+            <SelectLabel>Carregando setores...</SelectLabel>
+          </SelectGroup>
+        )}
+        {!loading && availableSectors.length === 0 && (
+          <SelectGroup>
+            <SelectLabel>Nenhum setor cadastrado</SelectLabel>
+          </SelectGroup>
+        )}
+        {availableSectors.length > 0 && (
+          <SelectGroup>
+            <SelectLabel>Setores disponíveis</SelectLabel>
+            {availableSectors.map((sector) => (
+              <SelectItem key={sector} value={sector}>{sector}</SelectItem>
+            ))}
+          </SelectGroup>
+        )}
       </SelectContent>
     </Select>
   );
