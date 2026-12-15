@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AppHeader } from '@/components/AppHeader';
-import { Activity, Loader2, Users, Mail, UserRoundCog } from 'lucide-react';
+import { Activity, Building2, Loader2, Users, Mail, UserRoundCog } from 'lucide-react';
 import { UserManagement } from '@/components/admin/UserManagement';
 import { InvitationManagement } from '@/components/admin/InvitationManagement';
 import { DepartmentEmailManagement } from '@/components/admin/DepartmentEmailManagement';
 import { ServiceExecutorManagement } from '@/components/admin/ServiceExecutorManagement';
 import { DiagnosticsManagement } from '@/components/admin/DiagnosticsManagement';
+import { TicketSectorManagement } from '@/components/admin/TicketSectorManagement';
 
 export default function Admin() {
   const { user, role, loading: authLoading } = useAuth();
@@ -45,7 +46,7 @@ export default function Admin() {
       {/* Main Content */}
       <main className="container px-3 sm:px-4 py-4 sm:py-6">
         <Tabs defaultValue="usuarios" className="w-full">
-          <TabsList className="mb-4 grid h-auto w-full max-w-4xl grid-cols-2 sm:mb-6 sm:grid-cols-5">
+          <TabsList className="mb-4 grid h-auto w-full max-w-5xl grid-cols-2 sm:mb-6 sm:grid-cols-6">
             <TabsTrigger value="usuarios" className="flex items-center gap-2 text-xs sm:text-sm">
               <Users className="h-4 w-4" />
               <span className="hidden xs:inline">Usuários</span>
@@ -64,6 +65,10 @@ export default function Admin() {
               <UserRoundCog className="h-4 w-4" />
               <span className="hidden xs:inline">Executores</span>
               <span className="xs:hidden">Exec.</span>
+            </TabsTrigger>
+            <TabsTrigger value="setores" className="flex items-center gap-2 text-xs sm:text-sm">
+              <Building2 className="h-4 w-4" />
+              <span>Setores</span>
             </TabsTrigger>
             <TabsTrigger value="diagnostico" className="flex items-center gap-2 text-xs sm:text-sm">
               <Activity className="h-4 w-4" /><span>Diagnóstico</span>
@@ -84,6 +89,10 @@ export default function Admin() {
 
           <TabsContent value="executores">
             <ServiceExecutorManagement />
+          </TabsContent>
+
+          <TabsContent value="setores">
+            <TicketSectorManagement />
           </TabsContent>
 
           <TabsContent value="diagnostico">

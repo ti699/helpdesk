@@ -35,6 +35,7 @@ import {
 import { z } from 'zod';
 import { TicketTypeSelect } from '@/components/tickets/TicketTypeSelect';
 import { CategorySelect } from '@/components/tickets/CategorySelect';
+import { DestinationSectorSelect } from '@/components/tickets/DestinationSectorSelect';
 import { Checkbox } from '@/components/ui/checkbox';
 import { createTicket } from '@/lib/ticketActions';
 import { isEvaluatedFeedbackOutcome } from '@/lib/ticketFeedback';
@@ -514,19 +515,7 @@ export default function NovoTicket() {
 
               <div className="space-y-2">
                 <Label htmlFor="destinationSector" className="text-sm">Setor Destino (opcional)</Label>
-                <Select value={destinationSector} onValueChange={setDestinationSector}>
-                  <SelectTrigger id="destinationSector" className="w-full text-sm">
-                    <SelectValue placeholder="Selecione um setor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Sem setor definido</SelectItem>
-                    <SelectItem value="TI">TI</SelectItem>
-                    <SelectItem value="Marketing">Marketing</SelectItem>
-                    <SelectItem value="RH">RH</SelectItem>
-                    <SelectItem value="Financeiro">Financeiro</SelectItem>
-                    <SelectItem value="Operações">Operações</SelectItem>
-                  </SelectContent>
-                </Select>
+                <DestinationSectorSelect id="destinationSector" value={destinationSector} onValueChange={setDestinationSector} />
               </div>
 
               {/* Título */}

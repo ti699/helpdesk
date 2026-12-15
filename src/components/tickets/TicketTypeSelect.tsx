@@ -8,15 +8,16 @@ import {
 import { Monitor, Wrench } from 'lucide-react';
 
 interface TicketTypeSelectProps {
+  id?: string;
   value: string;
   onValueChange: (value: string) => void;
   disabled?: boolean;
 }
 
-export function TicketTypeSelect({ value, onValueChange, disabled }: TicketTypeSelectProps) {
+export function TicketTypeSelect({ id, value, onValueChange, disabled }: TicketTypeSelectProps) {
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger id={id} className="w-full">
         <SelectValue placeholder="Selecione o tipo" />
       </SelectTrigger>
       <SelectContent>

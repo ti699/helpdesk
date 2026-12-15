@@ -382,8 +382,8 @@ const handleEditTicket = async (
     ? payload.destinationSector.trim() || null
     : null;
 
-  if (!ticketId || !type || type.length > 120) {
-    throw new HttpError(400, "Informe um tipo de atendimento com até 120 caracteres");
+  if (!ticketId || !["TI", "Manutenção predial"].includes(type)) {
+    throw new HttpError(400, "Informe um tipo de atendimento válido");
   }
   if (destinationSector && destinationSector.length > 120) {
     throw new HttpError(400, "O setor de destino deve ter até 120 caracteres");

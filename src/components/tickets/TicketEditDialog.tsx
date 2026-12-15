@@ -7,6 +7,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { editTicket } from '@/lib/ticketActions';
+import { noDestinationSector } from '@/lib/ticketSectors';
+import { TicketTypeSelect } from '@/components/tickets/TicketTypeSelect';
+import { TicketSectorSelect } from '@/components/tickets/TicketSectorSelect';
+
+const getTicketSector = (ticket: EditableTicket) => {
+  if (ticket.destination_sector) return ticket.destination_sector;
+  return ticket.tipo === 'Manutenção predial' ? 'Manutenção' : ticket.tipo || 'TI';
+};
 
 export interface EditableTicket {
   id: string;
@@ -34,7 +42,8 @@ export function TicketEditDialog({ ticket, canEdit, onSaved, compact = false, ro
     descricao: ticket.descricao || '',
     tipo: ticket.tipo || '',
     categoria: ticket.categoria || '',
-    destinationSector: ticket.destination_sector || '',
+    destinationSector: ticket.destination_sector || noDestinationSector,
+    sectorSelection: getTicketSector(ticket),
   });
 
   const openDialog = () => {
@@ -43,7 +52,8 @@ export function TicketEditDialog({ ticket, canEdit, onSaved, compact = false, ro
       descricao: ticket.descricao || '',
       tipo: ticket.tipo || '',
       categoria: ticket.categoria || '',
-      destinationSector: ticket.destination_sector || '',
+      destinationSector: ticket.destination_sector || noDestinationSector,
+      sectorSelection: getTicketSector(ticket),
     });
     setOpen(true);
   };
@@ -54,14 +64,28 @@ export function TicketEditDialog({ ticket, canEdit, onSaved, compact = false, ro
       const routing = {
         ticketId: ticket.id,
         tipo: form.tipo.trim(),
-        destinationSector: form.destinationSector.trim() || null,
+        destinationSector: form.destinationSector === noDestinationSector ? null : form.destinationSector,
       };
-      await editTicket(routingOnly ? routing : {
-        ...routing,
-        titulo: form.titulo.trim(),
-        descricao: form.descricao.trim(),
-        categoria: form.categoria.trim(),
-      });
+      if (routingOnly) {
+        const selectedSector = form.sectorSelection.trim();
+        const normalizedSector = selectedSector.toLocaleLowerCase();
+        const isMaintenanceSector = normalizedSector === 'manutenção' || normalizedSector === 'manutenção predial';
+        const isTiSector = normalizedSector === 'ti';
+        await editTicket({
+          ticketId: ticket.id,
+          tipo: isMaintenanceSector
+            ? 'Manutenção predial'
+            : isTiSector ? 'TI' : form.tipo.trim() || 'TI',
+          destinationSector: isTiSector || isMaintenanceSector ? null : selectedSector,
+        });
+      } else {
+        await editTicket({
+          ...routing,
+          titulo: form.titulo.trim(),
+          descricao: form.descricao.trim(),
+          categoria: form.categoria.trim(),
+        });
+      }
       await onSaved();
       toast({ title: 'Chamado atualizado', description: 'As alterações foram registradas no histórico e encaminhadas ao setor responsável.' });
       setOpen(false);
@@ -91,7 +115,7 @@ export function TicketEditDialog({ ticket, canEdit, onSaved, compact = false, ro
             <DialogTitle>Editar Chamado</DialogTitle>
             <DialogDescription>
               {routingOnly
-                ? 'Altere o tipo de atendimento e/ou o setor de destino. As mudanças serão registradas e sincronizadas com o Hub.'
+                ? 'Selecione o setor de atendimento. As mudanças serão registradas e sincronizadas com o Hub.'
                 : 'As alterações serão registradas no histórico e encaminhadas para o setor responsável.'}
             </DialogDescription>
           </DialogHeader>
@@ -108,16 +132,32 @@ export function TicketEditDialog({ ticket, canEdit, onSaved, compact = false, ro
                   </div>
                 </>
               )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            {routingOnly ? (
               <div className="space-y-2">
-                <Label htmlFor={`edit-ticket-type-${ticket.id}`}>Tipo</Label>
-                <Input id={`edit-ticket-type-${ticket.id}`} maxLength={120} value={form.tipo} onChange={(event) => setForm((current) => ({ ...current, tipo: event.target.value }))} />
+                <Label htmlFor={`edit-ticket-sector-${ticket.id}`}>Setor de atendimento</Label>
+                <TicketSectorSelect
+                  id={`edit-ticket-sector-${ticket.id}`}
+                  value={form.sectorSelection}
+                  onValueChange={(sectorSelection) => setForm((current) => ({ ...current, sectorSelection }))}
+                />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor={`edit-ticket-sector-${ticket.id}`}>Setor responsável</Label>
-                <Input id={`edit-ticket-sector-${ticket.id}`} maxLength={120} placeholder="Ex.: TI, Manutenção, RH" value={form.destinationSector} onChange={(event) => setForm((current) => ({ ...current, destinationSector: event.target.value }))} />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor={`edit-ticket-type-${ticket.id}`}>Setor de atendimento</Label>
+                  <TicketTypeSelect id={`edit-ticket-type-${ticket.id}`} value={form.tipo} onValueChange={(tipo) => setForm((current) => ({ ...current, tipo }))} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor={`edit-ticket-sector-${ticket.id}`}>Setor de destino</Label>
+                  <TicketSectorSelect
+                    id={`edit-ticket-sector-${ticket.id}`}
+                    value={form.destinationSector}
+                    onValueChange={(destinationSector) => setForm((current) => ({ ...current, destinationSector }))}
+                    includeNoSector
+                  />
+                </div>
               </div>
-            </div>
+            )}
             {!routingOnly && (
               <div className="space-y-2">
                 <Label htmlFor={`edit-ticket-category-${ticket.id}`}>Causa/Categoria</Label>
@@ -129,9 +169,10 @@ export function TicketEditDialog({ ticket, canEdit, onSaved, compact = false, ro
             <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancelar</Button>
             <Button type="button" onClick={save} disabled={
               saving ||
-              !form.tipo.trim() ||
+              (routingOnly ? !form.sectorSelection.trim() : !form.tipo.trim()) ||
               form.tipo.trim().length > 120 ||
-              form.destinationSector.trim().length > 120 ||
+              form.sectorSelection.length > 120 ||
+              (form.destinationSector !== noDestinationSector && form.destinationSector.length > 120) ||
               (!routingOnly && (
                 form.titulo.trim().length < 5 ||
                 form.titulo.trim().length > 100 ||

@@ -117,6 +117,7 @@ const handleSync = async (req: Request): Promise<Response> => {
   }
 
   try {
+    const admin = createClient(supabaseUrl, serviceRoleKey);
     const rawPayload: unknown = await req.json();
     if (!rawPayload || typeof rawPayload !== "object" || Array.isArray(rawPayload)) {
       return jsonResponse({ ok: false, error: "Corpo da requisição inválido" }, 400);
@@ -141,12 +142,19 @@ const handleSync = async (req: Request): Promise<Response> => {
     const destinationSector = Object.prototype.hasOwnProperty.call(payload, "destination_sector")
       ? payload.destination_sector
       : payload.sector;
-    if (
-      destinationSector !== undefined &&
-      destinationSector !== null &&
-      !sectors.includes(destinationSector as typeof sectors[number])
-    ) {
-      return jsonResponse({ ok: false, error: "Setor Destino inválido" }, 400);
+    if (destinationSector !== undefined && destinationSector !== null) {
+      const normalizedSector = destinationSector.trim().toLocaleLowerCase();
+      const isExistingSector = sectors.some((sector) => sector.toLocaleLowerCase() === normalizedSector);
+      if (!isExistingSector) {
+        const { data: configuredSectors, error: sectorsError } = await admin
+          .from("ticket_sectors")
+          .select("name");
+        if (sectorsError) throw sectorsError;
+
+        if (!configuredSectors.some((sector) => sector.name.trim().toLocaleLowerCase() === normalizedSector)) {
+          return jsonResponse({ ok: false, error: "Setor Destino inválido" }, 400);
+        }
+      }
     }
 
     const status = payload.status === undefined && payload.event === "closed"
@@ -188,7 +196,6 @@ const handleSync = async (req: Request): Promise<Response> => {
       return jsonResponse({ ok: false, error: "hub_ticket_id ou ticketId é obrigatório para origem Hub" }, 400);
     }
 
-    const admin = createClient(supabaseUrl, serviceRoleKey);
     let existing: { id: string; protocolo: string; solicitante_id: string; status: string | null } | null = null;
     if (source === "TRELLO" && trelloCardId) {
       const { data, error } = await admin.from("tickets")
