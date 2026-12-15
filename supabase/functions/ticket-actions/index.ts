@@ -339,11 +339,15 @@ const isTeamMemberForTicket = (role: AppRole, ticketType?: string | null) =>
 
 const canCommentTicket = (userId: string, role: AppRole, ticket: TicketRecord) =>
   ticket.solicitante_id === userId ||
+  ticket.agente_id === userId ||
   role === "admin" ||
   isTeamMemberForTicket(role, ticket.tipo);
 
-const canUpdateTicketStatus = (role: AppRole, ticket: TicketRecord) =>
-  role === "admin" || isTeamMemberForTicket(role, ticket.tipo);
+const canUpdateTicketStatus = (userId: string, role: AppRole, ticket: TicketRecord) =>
+  ticket.solicitante_id === userId ||
+  ticket.agente_id === userId ||
+  role === "admin" ||
+  isTeamMemberForTicket(role, ticket.tipo);
 
 const parseActionDate = (value: unknown, fieldLabel: string) => {
   const raw = typeof value === "string" ? value.trim() : "";
@@ -657,7 +661,7 @@ const handleUpdateAssetService = async (
 
   const ticket = await getTicket(ticketId);
   if (!ticket.asset_id) throw new HttpError(400, "Este ticket não possui patrimônio vinculado");
-  if (!canUpdateTicketStatus(context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
     throw new HttpError(403, "Você não tem permissão para registrar a manutenção deste patrimônio");
   }
 
@@ -710,7 +714,7 @@ const handleUpdatePriority = async (
   }
 
   const ticket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
     throw new HttpError(403, "Você não tem permissão para alterar a prioridade deste ticket");
   }
 
@@ -790,7 +794,7 @@ const handleUpdateStatus = async (
   }
 
   const currentTicket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.role, currentTicket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, currentTicket)) {
     throw new HttpError(403, "Você não tem permissão para alterar o status deste ticket");
   }
 
@@ -921,7 +925,7 @@ const handleStartService = async (
   }
 
   const ticket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
     throw new HttpError(403, "Você não tem permissão para iniciar serviço neste ticket");
   }
 
@@ -1036,7 +1040,7 @@ const handleFinishService = async (
   }
 
   const ticket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
     throw new HttpError(403, "Você não tem permissão para encerrar serviço neste ticket");
   }
 

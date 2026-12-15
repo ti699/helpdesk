@@ -282,7 +282,7 @@ export default function Dashboard() {
 
       // Filter by team type for non-admin roles
       if (teamType) {
-        query = query.eq('tipo', teamType);
+        query = query.or(`tipo.eq.${teamType},solicitante_id.eq.${user?.id},agente_id.eq.${user?.id}`);
       } else if (tipoFilter !== 'all') {
         // Admin can filter by type
         query = query.eq('tipo', tipoFilter);
@@ -356,7 +356,7 @@ export default function Dashboard() {
       const applyFilters = (baseQuery: TicketStatsQuery, overrideStatusList?: string[], useUpdatedAtForPeriod = false, ignoreStatusFilter = false) => {
         // team/type scoping
         if (teamType) {
-          baseQuery = baseQuery.eq('tipo', teamType);
+          baseQuery = baseQuery.or(`tipo.eq.${teamType},solicitante_id.eq.${user?.id},agente_id.eq.${user?.id}`);
         } else if (tipoFilter !== 'all') {
           baseQuery = baseQuery.eq('tipo', tipoFilter);
         }

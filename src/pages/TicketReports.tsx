@@ -603,7 +603,7 @@ export default function TicketReports() {
       }
 
       if (forcedTeamType) {
-        query = query.eq('tipo', forcedTeamType);
+        query = query.or(`tipo.eq.${forcedTeamType},solicitante_id.eq.${user?.id},agente_id.eq.${user?.id}`);
       } else if (tipoFilter !== 'all') {
         query = query.eq('tipo', tipoFilter);
       }
