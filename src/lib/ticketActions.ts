@@ -5,6 +5,7 @@ export type TicketPriority = 'baixa' | 'media' | 'alta' | 'critica';
 
 type TicketActionName =
   | 'create_ticket'
+  | 'edit_ticket'
   | 'add_message'
   | 'update_status'
   | 'update_priority'
@@ -44,6 +45,15 @@ export interface CreateTicketResult {
     id: string;
     protocolo: string;
   };
+}
+
+export interface EditTicketPayload {
+  ticketId: string;
+  titulo: string;
+  descricao: string;
+  tipo: string;
+  categoria: string;
+  destinationSector: string | null;
 }
 
 const invokeTicketAction = async <T>(
@@ -86,6 +96,9 @@ const invokeTicketAction = async <T>(
 
 export const createTicket = (payload: CreateTicketPayload) =>
   invokeTicketAction<CreateTicketResult>('create_ticket', payload as unknown as Record<string, unknown>);
+
+export const editTicket = (payload: EditTicketPayload) =>
+  invokeTicketAction<{ ok: boolean }>('edit_ticket', payload as unknown as Record<string, unknown>);
 
 export const addTicketMessage = (ticketId: string, message: string) =>
   invokeTicketAction<{ ok: boolean }>('add_message', { ticketId, message });

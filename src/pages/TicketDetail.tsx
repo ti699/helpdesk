@@ -30,13 +30,15 @@ import {
   Loader2,
   Star,
   FileDown,
-  PackageSearch
+  PackageSearch,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getSignedUrl, getSignedUrls } from '@/lib/storage';
+import { TicketAuditHistory } from '@/components/tickets/TicketAuditHistory';
+import { TicketEditDialog } from '@/components/tickets/TicketEditDialog';
 import {
   addTicketMessage,
   recordTicketNoReopenFeedback,
@@ -72,6 +74,9 @@ interface TicketData {
   service_started_at: string | null;
   service_finished_at: string | null;
   asset_id: string | null;
+  solicitante_id: string;
+  agente_id: string | null;
+  destination_sector: string | null;
   solicitante: {
     id: string;
     nome: string;
@@ -149,12 +154,13 @@ const formatDuration = (durationMs: number | null) => {
 
 export default function TicketDetail() {
   const { id } = useParams<{ id: string }>();
-  const { user, role, managementReportAccess } = useAuth();
+  const { user, profile, role, managementReportAccess } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   
   const [ticket, setTicket] = useState<TicketData | null>(null);
   const [interactions, setInteractions] = useState<Interaction[]>([]);
+  const [auditRefreshKey, setAuditRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -263,7 +269,8 @@ export default function TicketDetail() {
           service_finished_at,
           asset_id,
           solicitante_id,
-          agente_id
+          agente_id,
+          destination_sector
         `)
         .eq('id', id)
         .single();
@@ -609,6 +616,20 @@ export default function TicketDetail() {
                       (ticket.status === 'resolvido' || ticket.status === 'fechado') &&
                       ticket.solicitante?.id === user?.id &&
                       !hasFeedback;
+  const normalizeSector = (sector: string | null | undefined) => (sector || '').trim().toLocaleLowerCase();
+  const isAgent = role === 'agente_ti' || role === 'agente_manutencao';
+  const matchesAgentSector = isAgent && !!profile?.setor && [
+    ticket.destination_sector,
+    ticket.tipo,
+  ].some((sector) => normalizeSector(sector) === normalizeSector(profile.setor));
+  const canEditTicket = ticket.status === 'aberto' && !!user && (
+    role === 'admin' ||
+    ticket.solicitante_id === user.id ||
+    ticket.agente_id === user.id ||
+    matchesAgentSector ||
+    (role === 'agente_ti' && ticket.tipo === 'TI') ||
+    (role === 'agente_manutencao' && ticket.tipo === 'Manutenção predial')
+  );
 
   const hasAttachments = signedUrls.imagens.some(Boolean) || 
                          signedUrls.arquivos.some(Boolean) || 
@@ -616,7 +637,7 @@ export default function TicketDetail() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge={statusConfig[ticket.status].label} actions={<div className="flex items-center gap-1"><Button variant="outline" size="sm" onClick={handleExportPDF} disabled={exportingPDF} title="Exportar PDF detalhado do ticket">{exportingPDF ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}<span className="hidden sm:inline">Exportar PDF</span></Button></div>} />
+      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge={statusConfig[ticket.status].label} actions={<div className="flex items-center gap-1"><TicketEditDialog ticket={ticket} canEdit={canEditTicket} onSaved={async () => { await fetchTicket(); setAuditRefreshKey((key) => key + 1); }} /><Button variant="outline" size="sm" onClick={handleExportPDF} disabled={exportingPDF} title="Exportar PDF detalhado do ticket">{exportingPDF ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}<span className="hidden sm:inline">Exportar PDF</span></Button></div>} />
 
       {/* Content */}
       <main className="container flex flex-1 flex-col gap-3 sm:gap-4 px-3 sm:px-4 py-3 sm:py-4">
@@ -733,6 +754,8 @@ export default function TicketDetail() {
             </div>
           </CardContent>
         </Card>
+
+        <TicketAuditHistory ticketId={ticket.id} refreshKey={auditRefreshKey} />
 
         {canEvaluate && (
           <Card className="min-w-0 overflow-hidden">

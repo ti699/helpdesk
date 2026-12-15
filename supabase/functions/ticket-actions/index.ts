@@ -36,6 +36,7 @@ interface TicketRecord {
   status: TicketStatus;
   prioridade: TicketPriority | null;
   tipo: string | null;
+  categoria: string | null;
   setor: string | null;
   destination_sector: string | null;
   trello_card_id: string | null;
@@ -90,7 +91,7 @@ const serviceRoleAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
 const admin = serviceRoleAdmin;
 
 const ticketSelect =
-  "id, protocolo, titulo, descricao, status, prioridade, tipo, setor, destination_sector, trello_card_id, trello_board_id, hub_ticket_id, solicitante_id, agente_id, resolved_at, closed_at, service_started_at, service_finished_at, asset_id";
+  "id, protocolo, titulo, descricao, status, prioridade, tipo, categoria, setor, destination_sector, trello_card_id, trello_board_id, hub_ticket_id, solicitante_id, agente_id, resolved_at, closed_at, service_started_at, service_finished_at, asset_id";
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -134,6 +135,8 @@ const scheduleHubWebhook = (
             event,
             protocol: ticket.protocolo,
             sector: ticket.destination_sector || ticket.setor,
+            type: ticket.tipo,
+            category: ticket.categoria,
             title: ticket.titulo,
             description: ticket.descricao,
             priority: ticket.prioridade,
@@ -340,7 +343,7 @@ const isTeamMemberForTicket = (role: AppRole, ticketType?: string | null) =>
 const isSectorMemberForTicket = (sector: string | null | undefined, ticket: TicketRecord) => {
   if (!sector) return false;
   const normalizedSector = sector.trim().toLowerCase();
-  return [ticket.destination_sector, ticket.setor, ticket.tipo]
+  return [ticket.destination_sector, ticket.tipo]
     .some((value) => (value || "").trim().toLowerCase() === normalizedSector ||
       (normalizedSector === "manutenção" && value?.trim().toLowerCase() === "manutenção predial"));
 };
@@ -350,14 +353,78 @@ const canCommentTicket = (userId: string, role: AppRole, sector: string | null |
   ticket.agente_id === userId ||
   role === "admin" ||
   isTeamMemberForTicket(role, ticket.tipo) ||
-  isSectorMemberForTicket(sector, ticket);
+  ((role === "agente_ti" || role === "agente_manutencao") && isSectorMemberForTicket(sector, ticket));
 
 const canUpdateTicketStatus = (userId: string, role: AppRole, sector: string | null | undefined, ticket: TicketRecord) =>
   ticket.solicitante_id === userId ||
   ticket.agente_id === userId ||
   role === "admin" ||
   isTeamMemberForTicket(role, ticket.tipo) ||
-  isSectorMemberForTicket(sector, ticket);
+  ((role === "agente_ti" || role === "agente_manutencao") && isSectorMemberForTicket(sector, ticket));
+
+const canEditTicket = (userId: string, role: AppRole, sector: string | null | undefined, ticket: TicketRecord) =>
+  ticket.status === "aberto" &&
+  (
+    ticket.solicitante_id === userId ||
+    ticket.agente_id === userId ||
+    role === "admin" ||
+    isTeamMemberForTicket(role, ticket.tipo) ||
+    ((role === "agente_ti" || role === "agente_manutencao") && isSectorMemberForTicket(sector, ticket))
+  );
+
+const handleEditTicket = async (
+  payload: Record<string, unknown>,
+  context: Awaited<ReturnType<typeof getUserAndRole>>,
+) => {
+  const ticketId = String(payload.ticketId || "").trim();
+  const title = typeof payload.titulo === "string" ? payload.titulo.trim() : "";
+  const description = typeof payload.descricao === "string" ? payload.descricao.trim() : "";
+  const type = typeof payload.tipo === "string" ? payload.tipo.trim() : "";
+  const category = typeof payload.categoria === "string" ? payload.categoria.trim() : "";
+  const destinationSector = typeof payload.destinationSector === "string"
+    ? payload.destinationSector.trim() || null
+    : null;
+
+  if (!ticketId || title.length < 5 || title.length > 100) {
+    throw new HttpError(400, "Informe um título entre 5 e 100 caracteres");
+  }
+  if (description.length < 10 || description.length > 2000) {
+    throw new HttpError(400, "Informe uma descrição entre 10 e 2000 caracteres");
+  }
+  if (!type || type.length > 120 || !category || category.length > 120) {
+    throw new HttpError(400, "Tipo e causa/categoria são obrigatórios e devem ter até 120 caracteres");
+  }
+  if (destinationSector && destinationSector.length > 120) {
+    throw new HttpError(400, "O setor de destino deve ter até 120 caracteres");
+  }
+
+  const currentTicket = await getTicket(ticketId);
+  if (!canEditTicket(context.user.id, context.role, context.profile.setor, currentTicket)) {
+    throw new HttpError(403, "Você não pode editar este chamado");
+  }
+
+  const { data, error } = await admin
+    .from("tickets")
+    .update({
+      titulo: title,
+      descricao: description,
+      tipo: type,
+      categoria: category,
+      destination_sector: destinationSector,
+      audit_actor_id: context.user.id,
+    })
+    .eq("id", ticketId)
+    .eq("status", "aberto")
+    .select(ticketSelect)
+    .maybeSingle();
+
+  if (error) throw new HttpError(400, error.message);
+  if (!data) throw new HttpError(409, "O chamado não está mais aberto para edição");
+
+  const updatedTicket = data as TicketRecord;
+  scheduleHubWebhook(updatedTicket, "updated", context.profile.nome);
+  return { ok: true };
+};
 
 const parseActionDate = (value: unknown, fieldLabel: string) => {
   const raw = typeof value === "string" ? value.trim() : "";
@@ -625,6 +692,7 @@ const handleCreateTicket = async (
     .insert({
       solicitante_id: requester.id,
       created_by_id: context.user.id,
+      audit_actor_id: context.user.id,
       titulo: String(payload.titulo || "").trim(),
       descricao: String(payload.descricao || "").trim(),
       tipo: ticketType,
@@ -730,7 +798,7 @@ const handleUpdatePriority = async (
 
   const { data, error } = await admin
     .from("tickets")
-    .update({ prioridade: priority })
+    .update({ prioridade: priority, audit_actor_id: context.user.id })
     .eq("id", ticketId)
     .select(ticketSelect)
     .single();
@@ -837,6 +905,7 @@ const handleUpdateStatus = async (
 
   const updatePayload: {
     status: TicketStatus;
+    audit_actor_id: string;
     agente_id?: string | null;
     closed_at: string | null;
     resolved_at: string | null;
@@ -844,6 +913,7 @@ const handleUpdateStatus = async (
     service_finished_at?: string | null;
   } = {
     status: newStatus,
+    audit_actor_id: context.user.id,
     closed_at: newStatus === "fechado" ? nowIso : null,
     resolved_at: null,
   };
@@ -988,6 +1058,7 @@ const handleStartService = async (
     .from("tickets")
     .update({
       status: "em_andamento",
+      audit_actor_id: context.user.id,
       agente_id: ticket.agente_id || context.user.id,
       service_started_at: ticket.service_started_at || startedAt,
       service_finished_at: null,
@@ -1089,6 +1160,7 @@ const handleFinishService = async (
     .from("tickets")
     .update({
       status: "resolvido",
+      audit_actor_id: context.user.id,
       agente_id: ticket.agente_id || context.user.id,
       resolved_at: finishedAt,
       service_started_at: ticket.service_started_at || session.started_at,
@@ -1218,6 +1290,7 @@ const handleSubmitFeedback = async (
     .from("tickets")
     .update({
       status: "fechado",
+      audit_actor_id: context.user.id,
       closed_at: nowIso,
       resolved_at: ticket.resolved_at || nowIso,
     })
@@ -1341,6 +1414,7 @@ const handleReopenTicketFromFeedback = async (
     .from("tickets")
     .update({
       status: "aberto",
+      audit_actor_id: context.user.id,
       resolved_at: null,
       closed_at: null,
       service_started_at: null,
@@ -1413,6 +1487,8 @@ const handler = async (req: Request): Promise<Response> => {
       switch (body.action) {
         case "create_ticket":
           return handleCreateTicket(body.payload || {}, context);
+        case "edit_ticket":
+          return handleEditTicket(body.payload || {}, context);
         case "add_message":
           return handleAddMessage(body.payload || {}, context);
         case "update_status":

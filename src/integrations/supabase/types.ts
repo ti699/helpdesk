@@ -530,9 +530,48 @@ export type Database = {
         }
         Relationships: []
       }
+      ticket_audit_history: {
+        Row: {
+          action: string
+          changed_by_id: string | null
+          changed_by_name: string
+          changes: Json
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        Insert: {
+          action: string
+          changed_by_id?: string | null
+          changed_by_name: string
+          changes?: Json
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          action?: string
+          changed_by_id?: string | null
+          changed_by_name?: string
+          changes?: Json
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_audit_history_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tickets: {
         Row: {
           agente_id: string | null
+          audit_actor_id: string | null
           anexos: Json | null
           asset_diagnosis: string | null
           asset_estimated_cost: number | null
@@ -563,6 +602,7 @@ export type Database = {
         }
         Insert: {
           agente_id?: string | null
+          audit_actor_id?: string | null
           anexos?: Json | null
           asset_diagnosis?: string | null
           asset_estimated_cost?: number | null
@@ -593,6 +633,7 @@ export type Database = {
         }
         Update: {
           agente_id?: string | null
+          audit_actor_id?: string | null
           anexos?: Json | null
           asset_diagnosis?: string | null
           asset_estimated_cost?: number | null

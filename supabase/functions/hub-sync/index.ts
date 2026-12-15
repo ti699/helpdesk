@@ -253,6 +253,7 @@ const handleSync = async (req: Request): Promise<Response> => {
       if (Object.keys(patch).length === 0) {
         ticket = { id: existing.id, protocolo: existing.protocolo };
       } else {
+        patch.audit_actor_id = null;
         const { data, error } = await admin.from("tickets")
           .update(patch)
           .eq("id", existing.id)

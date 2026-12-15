@@ -493,7 +493,6 @@ export default function TicketReports() {
           role === 'agente_manutencao' ? 'Manutenção predial' : null,
         ].filter((sector): sector is string => !!sector))).flatMap((sector) => [
           `destination_sector.eq.${sector}`,
-          `setor.eq.${sector}`,
           `tipo.eq.${sector}`,
         ]),
       ].join(',')

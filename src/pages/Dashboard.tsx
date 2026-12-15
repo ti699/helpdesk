@@ -244,7 +244,6 @@ export default function Dashboard() {
       `agente_id.eq.${user.id}`,
       ...Array.from(sectors).flatMap((sector) => [
         `destination_sector.eq.${sector}`,
-        `setor.eq.${sector}`,
         `tipo.eq.${sector}`,
       ]),
     ].join(',');
