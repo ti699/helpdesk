@@ -337,17 +337,27 @@ const isTeamMemberForTicket = (role: AppRole, ticketType?: string | null) =>
   (role === "agente_ti" && ticketType === "TI") ||
   (role === "agente_manutencao" && ticketType === "Manutenção predial");
 
-const canCommentTicket = (userId: string, role: AppRole, ticket: TicketRecord) =>
-  ticket.solicitante_id === userId ||
-  ticket.agente_id === userId ||
-  role === "admin" ||
-  isTeamMemberForTicket(role, ticket.tipo);
+const isSectorMemberForTicket = (sector: string | null | undefined, ticket: TicketRecord) => {
+  if (!sector) return false;
+  const normalizedSector = sector.trim().toLowerCase();
+  return [ticket.destination_sector, ticket.setor, ticket.tipo]
+    .some((value) => (value || "").trim().toLowerCase() === normalizedSector ||
+      (normalizedSector === "manutenção" && value?.trim().toLowerCase() === "manutenção predial"));
+};
 
-const canUpdateTicketStatus = (userId: string, role: AppRole, ticket: TicketRecord) =>
+const canCommentTicket = (userId: string, role: AppRole, sector: string | null | undefined, ticket: TicketRecord) =>
   ticket.solicitante_id === userId ||
   ticket.agente_id === userId ||
   role === "admin" ||
-  isTeamMemberForTicket(role, ticket.tipo);
+  isTeamMemberForTicket(role, ticket.tipo) ||
+  isSectorMemberForTicket(sector, ticket);
+
+const canUpdateTicketStatus = (userId: string, role: AppRole, sector: string | null | undefined, ticket: TicketRecord) =>
+  ticket.solicitante_id === userId ||
+  ticket.agente_id === userId ||
+  role === "admin" ||
+  isTeamMemberForTicket(role, ticket.tipo) ||
+  isSectorMemberForTicket(sector, ticket);
 
 const parseActionDate = (value: unknown, fieldLabel: string) => {
   const raw = typeof value === "string" ? value.trim() : "";
@@ -661,7 +671,7 @@ const handleUpdateAssetService = async (
 
   const ticket = await getTicket(ticketId);
   if (!ticket.asset_id) throw new HttpError(400, "Este ticket não possui patrimônio vinculado");
-  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, context.profile.setor, ticket)) {
     throw new HttpError(403, "Você não tem permissão para registrar a manutenção deste patrimônio");
   }
 
@@ -714,7 +724,7 @@ const handleUpdatePriority = async (
   }
 
   const ticket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, context.profile.setor, ticket)) {
     throw new HttpError(403, "Você não tem permissão para alterar a prioridade deste ticket");
   }
 
@@ -749,7 +759,7 @@ const handleAddMessage = async (
     throw new HttpError(400, "Tickets fechados não aceitam novas mensagens");
   }
 
-  if (!canCommentTicket(context.user.id, context.role, ticket)) {
+  if (!canCommentTicket(context.user.id, context.role, context.profile.setor, ticket)) {
     throw new HttpError(403, "Você não tem permissão para movimentar este ticket");
   }
 
@@ -794,7 +804,7 @@ const handleUpdateStatus = async (
   }
 
   const currentTicket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.user.id, context.role, currentTicket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, context.profile.setor, currentTicket)) {
     throw new HttpError(403, "Você não tem permissão para alterar o status deste ticket");
   }
 
@@ -925,7 +935,7 @@ const handleStartService = async (
   }
 
   const ticket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, context.profile.setor, ticket)) {
     throw new HttpError(403, "Você não tem permissão para iniciar serviço neste ticket");
   }
 
@@ -1040,7 +1050,7 @@ const handleFinishService = async (
   }
 
   const ticket = await getTicket(ticketId);
-  if (!canUpdateTicketStatus(context.user.id, context.role, ticket)) {
+  if (!canUpdateTicketStatus(context.user.id, context.role, context.profile.setor, ticket)) {
     throw new HttpError(403, "Você não tem permissão para encerrar serviço neste ticket");
   }
 

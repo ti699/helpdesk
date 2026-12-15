@@ -440,7 +440,7 @@ function RankingBlock({ title, rows }: { title: string; rows: Array<{ label: str
 }
 
 export default function TicketReports() {
-  const { user, role, managementReportAccess, loading: authLoading } = useAuth();
+  const { user, profile, role, managementReportAccess, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -480,11 +480,24 @@ export default function TicketReports() {
 
   const hasReportAccess = role === 'admin' || managementReportAccess || role === 'agente_ti' || role === 'agente_manutencao';
   const canViewAllSystem = role === 'admin' || managementReportAccess;
-  const forcedTeamType = role === 'agente_ti' && !canViewAllSystem
-    ? 'TI'
-    : role === 'agente_manutencao' && !canViewAllSystem
-      ? 'Manutenção predial'
-      : null;
+  const forcedTeamType = null;
+  const agentSector = profile?.setor?.trim() || (role === 'agente_ti' ? 'TI' : role === 'agente_manutencao' ? 'Manutenção' : null);
+  const agentScopeFilter = user && role !== 'admin' && role !== 'solicitante' && !canViewAllSystem
+    ? [
+        `solicitante_id.eq.${user.id}`,
+        `agente_id.eq.${user.id}`,
+        ...Array.from(new Set([
+          agentSector,
+          role === 'agente_ti' ? 'TI' : null,
+          role === 'agente_manutencao' ? 'Manutenção' : null,
+          role === 'agente_manutencao' ? 'Manutenção predial' : null,
+        ].filter((sector): sector is string => !!sector))).flatMap((sector) => [
+          `destination_sector.eq.${sector}`,
+          `setor.eq.${sector}`,
+          `tipo.eq.${sector}`,
+        ]),
+      ].join(',')
+    : null;
 
   const periodValidation = useMemo(() => {
     if (!periodoInicio || !periodoFim) return { valid: false, message: 'Informe data inicial e final.' };
@@ -589,7 +602,7 @@ export default function TicketReports() {
     while (true) {
       let query = supabase
         .from('tickets')
-        .select('id, protocolo, titulo, status, prioridade, setor, tipo, categoria, solicitante_id, agente_id, created_at, resolved_at, closed_at, service_started_at, service_finished_at')
+        .select('id, protocolo, titulo, status, prioridade, setor, tipo, categoria, solicitante_id, agente_id, destination_sector, created_at, resolved_at, closed_at, service_started_at, service_finished_at')
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .range(from, from + pageSize - 1);
@@ -602,8 +615,8 @@ export default function TicketReports() {
         );
       }
 
-      if (forcedTeamType) {
-        query = query.or(`tipo.eq.${forcedTeamType},solicitante_id.eq.${user?.id},agente_id.eq.${user?.id}`);
+      if (agentScopeFilter) {
+        query = query.or(agentScopeFilter);
       } else if (tipoFilter !== 'all') {
         query = query.eq('tipo', tipoFilter);
       }

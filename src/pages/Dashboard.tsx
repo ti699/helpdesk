@@ -128,7 +128,7 @@ const getUnresolvedBadgeClass = (ticket: Pick<TicketData, 'tipo' | 'created_at'>
 };
 
 export default function Dashboard() {
-  const { user, role, managementReportAccess, assetAccess, loading: authLoading } = useAuth();
+  const { user, profile, role, managementReportAccess, assetAccess, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [tickets, setTickets] = useState<TicketData[]>([]);
@@ -225,7 +225,31 @@ export default function Dashboard() {
   };
   
   const teamType = getTeamType();
+  const agentSector = profile?.setor?.trim() || (role === 'agente_ti' ? 'TI' : role === 'agente_manutencao' ? 'Manutenção' : null);
   const teamLabel = role === 'agente_manutencao' ? 'Manutenção' : role === 'agente_ti' ? 'TI' : 'Administrador';
+
+  const getAgentScopeFilter = () => {
+    if (!user || role === 'admin' || role === 'solicitante') return null;
+
+    const sectors = new Set<string>();
+    if (agentSector) sectors.add(agentSector);
+    if (role === 'agente_ti') sectors.add('TI');
+    if (role === 'agente_manutencao') {
+      sectors.add('Manutenção');
+      sectors.add('Manutenção predial');
+    }
+
+    return [
+      `solicitante_id.eq.${user.id}`,
+      `agente_id.eq.${user.id}`,
+      ...Array.from(sectors).flatMap((sector) => [
+        `destination_sector.eq.${sector}`,
+        `setor.eq.${sector}`,
+        `tipo.eq.${sector}`,
+      ]),
+    ].join(',');
+  };
+  const agentScopeFilter = getAgentScopeFilter();
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -276,13 +300,14 @@ export default function Dashboard() {
           closed_at,
           service_started_at,
           service_finished_at,
-          solicitante_id
+          solicitante_id,
+          destination_sector
         `)
         .order('created_at', { ascending: false });
 
       // Filter by team type for non-admin roles
-      if (teamType) {
-        query = query.or(`tipo.eq.${teamType},solicitante_id.eq.${user?.id},agente_id.eq.${user?.id}`);
+      if (agentScopeFilter) {
+        query = query.or(agentScopeFilter);
       } else if (tipoFilter !== 'all') {
         // Admin can filter by type
         query = query.eq('tipo', tipoFilter);
@@ -355,8 +380,8 @@ export default function Dashboard() {
       // Adiciona parâmetro ignoreStatusFilter para ignorar o filtro de status dos cards de estatísticas
       const applyFilters = (baseQuery: TicketStatsQuery, overrideStatusList?: string[], useUpdatedAtForPeriod = false, ignoreStatusFilter = false) => {
         // team/type scoping
-        if (teamType) {
-          baseQuery = baseQuery.or(`tipo.eq.${teamType},solicitante_id.eq.${user?.id},agente_id.eq.${user?.id}`);
+        if (agentScopeFilter) {
+          baseQuery = baseQuery.or(agentScopeFilter);
         } else if (tipoFilter !== 'all') {
           baseQuery = baseQuery.eq('tipo', tipoFilter);
         }

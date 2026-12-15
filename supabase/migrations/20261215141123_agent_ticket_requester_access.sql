@@ -1,24 +1,46 @@
--- Agents can access tickets from their team, tickets assigned to them,
--- and tickets they opened themselves.
+-- Agents can access tickets by profile sector, assigned requester, or self-created requester.
+CREATE OR REPLACE FUNCTION public.can_agent_access_ticket(_user_id UUID, _ticket_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.tickets ticket
+    LEFT JOIN public.profiles profile ON profile.id = _user_id
+    WHERE ticket.id = _ticket_id
+      AND (
+        public.has_role(_user_id, 'admin'::app_role)
+        OR ticket.solicitante_id = _user_id
+        OR ticket.agente_id = _user_id
+        OR (
+          profile.setor IS NOT NULL
+          AND (
+            lower(btrim(ticket.destination_sector)) = lower(btrim(profile.setor))
+            OR lower(btrim(ticket.setor)) = lower(btrim(profile.setor))
+            OR lower(btrim(ticket.tipo)) = lower(btrim(profile.setor))
+          )
+        )
+        OR (
+          public.has_role(_user_id, 'agente_ti'::app_role)
+          AND lower(btrim(ticket.tipo)) = 'ti'
+        )
+        OR (
+          public.has_role(_user_id, 'agente_manutencao'::app_role)
+          AND lower(btrim(ticket.tipo)) IN ('manutenção', 'manutencao', 'manutenção predial')
+        )
+      )
+  );
+$$;
 
 DROP POLICY IF EXISTS "Agents and admins can view team tickets" ON public.tickets;
 CREATE POLICY "Agents and admins can view accessible tickets"
 ON public.tickets
 FOR SELECT
 TO authenticated
-USING (
-  public.has_role(auth.uid(), 'admin'::app_role)
-  OR solicitante_id = auth.uid()
-  OR agente_id = auth.uid()
-  OR (
-    public.has_role(auth.uid(), 'agente_ti'::app_role)
-    AND tipo = 'TI'
-  )
-  OR (
-    public.has_role(auth.uid(), 'agente_manutencao'::app_role)
-    AND tipo = 'Manutenção predial'
-  )
-);
+USING (public.can_agent_access_ticket(auth.uid(), id));
 
 DROP POLICY IF EXISTS "Agents and admins can update team tickets" ON public.tickets;
 CREATE POLICY "Agents and admins can update accessible tickets"
@@ -26,30 +48,10 @@ ON public.tickets
 FOR UPDATE
 TO authenticated
 USING (
-  public.has_role(auth.uid(), 'admin'::app_role)
-  OR solicitante_id = auth.uid()
-  OR agente_id = auth.uid()
-  OR (
-    public.has_role(auth.uid(), 'agente_ti'::app_role)
-    AND tipo = 'TI'
-  )
-  OR (
-    public.has_role(auth.uid(), 'agente_manutencao'::app_role)
-    AND tipo = 'Manutenção predial'
-  )
+  public.can_agent_access_ticket(auth.uid(), id)
 )
 WITH CHECK (
-  public.has_role(auth.uid(), 'admin'::app_role)
-  OR solicitante_id = auth.uid()
-  OR agente_id = auth.uid()
-  OR (
-    public.has_role(auth.uid(), 'agente_ti'::app_role)
-    AND tipo = 'TI'
-  )
-  OR (
-    public.has_role(auth.uid(), 'agente_manutencao'::app_role)
-    AND tipo = 'Manutenção predial'
-  )
+  public.can_agent_access_ticket(auth.uid(), id)
 );
 
 DROP POLICY IF EXISTS "Users can view interactions of their tickets" ON public.interactions;
@@ -62,19 +64,7 @@ USING (
     SELECT 1
     FROM public.tickets
     WHERE tickets.id = interactions.ticket_id
-      AND (
-        tickets.solicitante_id = auth.uid()
-        OR tickets.agente_id = auth.uid()
-        OR public.has_role(auth.uid(), 'admin'::app_role)
-        OR (
-          public.has_role(auth.uid(), 'agente_ti'::app_role)
-          AND tickets.tipo = 'TI'
-        )
-        OR (
-          public.has_role(auth.uid(), 'agente_manutencao'::app_role)
-          AND tickets.tipo = 'Manutenção predial'
-        )
-      )
+      AND public.can_agent_access_ticket(auth.uid(), tickets.id)
   )
 );
 
@@ -89,19 +79,7 @@ WITH CHECK (
     SELECT 1
     FROM public.tickets
     WHERE tickets.id = interactions.ticket_id
-      AND (
-        tickets.solicitante_id = auth.uid()
-        OR tickets.agente_id = auth.uid()
-        OR public.has_role(auth.uid(), 'admin'::app_role)
-        OR (
-          public.has_role(auth.uid(), 'agente_ti'::app_role)
-          AND tickets.tipo = 'TI'
-        )
-        OR (
-          public.has_role(auth.uid(), 'agente_manutencao'::app_role)
-          AND tickets.tipo = 'Manutenção predial'
-        )
-      )
+      AND public.can_agent_access_ticket(auth.uid(), tickets.id)
   )
 );
 
@@ -121,17 +99,7 @@ AS $$
       OR ticket.anexos ->> 'audio' = _object_name
     )
     AND (
-      ticket.solicitante_id = _user_id
-      OR ticket.agente_id = _user_id
-      OR public.has_role(_user_id, 'admin'::public.app_role)
-      OR (
-        ticket.tipo = 'TI'
-        AND public.has_role(_user_id, 'agente_ti'::public.app_role)
-      )
-      OR (
-        ticket.tipo = 'Manutenção predial'
-        AND public.has_role(_user_id, 'agente_manutencao'::public.app_role)
-      )
+      public.can_agent_access_ticket(_user_id, ticket.id)
     )
   );
 $$;
