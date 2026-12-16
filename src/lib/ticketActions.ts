@@ -3,6 +3,18 @@ import { supabase } from '@/integrations/supabase/client';
 export type TicketStatus = 'aberto' | 'em_andamento' | 'aguardando_resposta' | 'resolvido' | 'fechado';
 export type TicketPriority = 'baixa' | 'media' | 'alta' | 'critica';
 
+export const isTrelloCardUrl = (value: string | null): value is string => {
+  if (!value) return false;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' &&
+      (url.hostname === 'trello.com' || url.hostname.endsWith('.trello.com'));
+  } catch {
+    return false;
+  }
+};
+
 type TicketActionName =
   | 'create_ticket'
   | 'edit_ticket'

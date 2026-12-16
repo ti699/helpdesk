@@ -30,6 +30,7 @@ import {
   Loader2,
   Star,
   FileDown,
+  ExternalLink,
   PackageSearch,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -41,6 +42,7 @@ import { TicketAuditHistory } from '@/components/tickets/TicketAuditHistory';
 import { TicketEditDialog } from '@/components/tickets/TicketEditDialog';
 import {
   addTicketMessage,
+  isTrelloCardUrl,
   recordTicketNoReopenFeedback,
   reopenTicketFromFeedback,
   submitTicketFeedback,
@@ -77,6 +79,7 @@ interface TicketData {
   solicitante_id: string;
   agente_id: string | null;
   destination_sector: string | null;
+  trello_card_url: string | null;
   solicitante: {
     id: string;
     nome: string;
@@ -270,7 +273,8 @@ export default function TicketDetail() {
           asset_id,
           solicitante_id,
           agente_id,
-          destination_sector
+          destination_sector,
+          trello_card_url
         `)
         .eq('id', id)
         .single();
@@ -637,7 +641,7 @@ export default function TicketDetail() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge={statusConfig[ticket.status].label} actions={<div className="flex items-center gap-1"><TicketEditDialog ticket={ticket} canEdit={canEditTicket} onSaved={async () => { await fetchTicket(); setAuditRefreshKey((key) => key + 1); }} /><Button variant="outline" size="sm" onClick={handleExportPDF} disabled={exportingPDF} title="Exportar PDF detalhado do ticket">{exportingPDF ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}<span className="hidden sm:inline">Exportar PDF</span></Button></div>} />
+      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge={statusConfig[ticket.status].label} actions={<div className="flex items-center gap-1">{isTrelloCardUrl(ticket.trello_card_url) && <Button asChild variant="outline" size="sm" title="Abrir no Trello"><a href={ticket.trello_card_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1 h-4 w-4" /><span className="hidden sm:inline">Abrir no Trello</span></a></Button>}<TicketEditDialog ticket={ticket} canEdit={canEditTicket} onSaved={async () => { await fetchTicket(); setAuditRefreshKey((key) => key + 1); }} /><Button variant="outline" size="sm" onClick={handleExportPDF} disabled={exportingPDF} title="Exportar PDF detalhado do ticket">{exportingPDF ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}<span className="hidden sm:inline">Exportar PDF</span></Button></div>} />
 
       {/* Content */}
       <main className="container flex flex-1 flex-col gap-3 sm:gap-4 px-3 sm:px-4 py-3 sm:py-4">

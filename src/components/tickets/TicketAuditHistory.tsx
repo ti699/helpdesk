@@ -30,6 +30,9 @@ const fieldLabels: Record<string, string> = {
   status: 'Status',
   prioridade: 'Prioridade',
   agente_id: 'Agente atribuído',
+  trello_card_id: 'Cartão Trello',
+  trello_card_url: 'Link do Trello',
+  origem: 'Origem',
 };
 
 const statusLabels: Record<string, string> = {

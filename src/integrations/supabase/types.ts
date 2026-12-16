@@ -617,6 +617,7 @@ export type Database = {
           status: Database["public"]["Enums"]["ticket_status"] | null
           trello_board_id: string | null
           trello_card_id: string | null
+          trello_card_url: string | null
           tipo: string | null
           titulo: string
           updated_at: string | null
@@ -648,6 +649,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["ticket_status"] | null
           trello_board_id?: string | null
           trello_card_id?: string | null
+          trello_card_url?: string | null
           tipo?: string | null
           titulo: string
           updated_at?: string | null
@@ -679,6 +681,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["ticket_status"] | null
           trello_board_id?: string | null
           trello_card_id?: string | null
+          trello_card_url?: string | null
           tipo?: string | null
           titulo?: string
           updated_at?: string | null

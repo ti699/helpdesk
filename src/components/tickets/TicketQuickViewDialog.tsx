@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Eye, FileText } from 'lucide-react';
+import { ExternalLink, Eye, FileText } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Json } from '@/integrations/supabase/types';
@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TicketAuditHistory } from '@/components/tickets/TicketAuditHistory';
+import { isTrelloCardUrl } from '@/lib/ticketActions';
 
 interface TicketAttachments {
   imagens: string[];
@@ -42,6 +43,7 @@ interface QuickViewData {
     categoria: string | null;
     setor: string | null;
     destination_sector: string | null;
+    trello_card_url: string | null;
     solicitante_id: string;
     agente_id: string | null;
     created_at: string;
@@ -209,6 +211,14 @@ export function TicketQuickViewDialog({ ticketId }: TicketQuickViewDialogProps) 
                   <div className="flex gap-2">
                     <Badge variant="outline">{data.ticket.protocolo}</Badge>
                     <Badge>{data.ticket.status.replaceAll('_', ' ')}</Badge>
+                    {isTrelloCardUrl(data.ticket.trello_card_url) && (
+                      <Button asChild type="button" variant="outline" size="sm">
+                        <a href={data.ticket.trello_card_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="mr-2 h-4 w-4" />
+                          Abrir no Trello
+                        </a>
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardHeader>

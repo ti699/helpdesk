@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.86.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "content-type, x-sync-secret",
+  "Access-Control-Allow-Headers": "content-type, x-hub-secret, x-sync-secret",
 };
 
 const sectors = ["TI", "Marketing", "RH", "Financeiro", "Operações"] as const;
@@ -24,8 +24,10 @@ interface SyncPayload {
   event?: string;
   protocol?: string;
   ticketId?: string;
+  ticket_id?: string;
   id?: string;
-  trello_card_id?: string;
+  trello_card_id?: string | null;
+  trello_card_url?: string | null;
   trello_board_id?: string;
   hub_ticket_id?: string;
   requester_email?: string;
@@ -104,7 +106,7 @@ const handleSync = async (req: Request): Promise<Response> => {
     console.error("[hub-sync] HUB_SYNC_SECRET is not configured");
     return jsonResponse({ ok: false, error: "Integração não configurada" }, 503);
   }
-  const providedSecret = req.headers.get("x-sync-secret") || "";
+  const providedSecret = req.headers.get("x-hub-secret") || req.headers.get("x-sync-secret") || "";
   if (!safeEqual(providedSecret, expectedSecret)) {
     return jsonResponse({ ok: false, error: "Credencial de sincronização inválida" }, 401);
   }
@@ -124,6 +126,85 @@ const handleSync = async (req: Request): Promise<Response> => {
     }
 
     const payload = rawPayload as SyncPayload;
+    if (typeof payload.ticket_id === "string") {
+      const ticketId = payload.ticket_id.trim();
+      if (!ticketId) {
+        return jsonResponse({ ok: false, error: "ticket_id é obrigatório" }, 400);
+      }
+
+      const status = payload.status === undefined ? null : normalizeStatus(payload.status);
+      if (payload.status !== undefined && !status) {
+        return jsonResponse({ ok: false, error: "Status inválido" }, 400);
+      }
+      if (
+        Object.prototype.hasOwnProperty.call(payload, "trello_card_id") &&
+        payload.trello_card_id !== null &&
+        typeof payload.trello_card_id !== "string"
+      ) {
+        return jsonResponse({ ok: false, error: "trello_card_id inválido" }, 400);
+      }
+      if (
+        Object.prototype.hasOwnProperty.call(payload, "trello_card_url") &&
+        payload.trello_card_url !== null &&
+        typeof payload.trello_card_url !== "string"
+      ) {
+        return jsonResponse({ ok: false, error: "trello_card_url inválido" }, 400);
+      }
+
+      const { data: currentTicket, error: lookupError } = await admin.from("tickets")
+        .select("id, status, trello_card_id, trello_card_url")
+        .eq("id", ticketId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!currentTicket) {
+        return jsonResponse({ ok: false, error: "Chamado não encontrado" }, 404);
+      }
+
+      const patch: Record<string, unknown> = { audit_actor_id: null };
+      if (status) patch.status = status;
+      if (Object.prototype.hasOwnProperty.call(payload, "trello_card_id")) {
+        patch.trello_card_id = payload.trello_card_id?.trim() || null;
+      }
+      if (Object.prototype.hasOwnProperty.call(payload, "trello_card_url")) {
+        patch.trello_card_url = payload.trello_card_url?.trim() || null;
+      }
+      if (Object.keys(patch).length === 1) {
+        return jsonResponse({ ok: false, error: "Nenhuma alteração informada" }, 400);
+      }
+
+      const { error: updateError } = await admin.from("tickets")
+        .update(patch)
+        .eq("id", ticketId);
+      if (updateError) throw updateError;
+
+      const changes: Record<string, { old: unknown; new: unknown }> = {};
+      if (status) changes.status = { old: currentTicket.status, new: status };
+      if (Object.prototype.hasOwnProperty.call(payload, "trello_card_id")) {
+        changes.trello_card_id = {
+          old: currentTicket.trello_card_id,
+          new: payload.trello_card_id?.trim() || null,
+        };
+      }
+      if (Object.prototype.hasOwnProperty.call(payload, "trello_card_url")) {
+        changes.trello_card_url = {
+          old: currentTicket.trello_card_url,
+          new: payload.trello_card_url?.trim() || null,
+        };
+      }
+      if (status) {
+        changes.origem = { old: null, new: "Status atualizado via Trello" };
+      }
+      const { error: auditError } = await admin.from("ticket_audit_history").insert({
+        ticket_id: ticketId,
+        changed_by_name: "Astrotur Hub/Trello",
+        action: status ? "status_changed" : "edited",
+        changes,
+      });
+      if (auditError) throw auditError;
+
+      return jsonResponse({ ok: true, ticket_id: ticketId, status });
+    }
+
     const trelloCard = payload.action?.data?.card;
     const sourceValue = typeof payload.source === "string"
       ? payload.source
