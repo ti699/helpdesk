@@ -134,7 +134,7 @@ export function TicketSectorManagement() {
       cancelEditing();
       toast({
         title: 'Setor atualizado',
-        description: 'Chamados existentes mantêm o nome de destino já registrado.',
+        description: 'A nova opção já está disponível ao abrir chamados.',
       });
     } catch (error) {
       console.error('Error updating ticket sector:', error);
@@ -162,7 +162,7 @@ export function TicketSectorManagement() {
       setSectors((current) => current.filter((item) => item.id !== sectorToDelete.id));
       toast({
         title: 'Setor excluído',
-        description: 'Chamados existentes mantêm o nome de destino já registrado.',
+        description: 'O setor foi removido das opções de abertura de chamados.',
       });
       setSectorToDelete(null);
     } catch (error) {
@@ -186,8 +186,8 @@ export function TicketSectorManagement() {
             Setores de atendimento
           </CardTitle>
           <CardDescription>
-            Cadastre setores que poderão ser selecionados ao editar e encaminhar chamados.
-            Os tipos de abertura continuam limitados a TI e Manutenção.
+            Cadastre setores que poderão ser selecionados como destino ao abrir ou encaminhar chamados.
+            Alterações são refletidas automaticamente no novo chamado.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -214,7 +214,7 @@ export function TicketSectorManagement() {
       <Card>
         <CardHeader>
           <CardTitle>Setores cadastrados</CardTitle>
-          <CardDescription>Edite os nomes ou exclua opções. Chamados existentes mantêm o nome de destino já registrado.</CardDescription>
+          <CardDescription>Edite os nomes ou exclua opções. A lista usada em novos chamados é atualizada automaticamente.</CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -281,7 +281,7 @@ export function TicketSectorManagement() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir setor?</AlertDialogTitle>
             <AlertDialogDescription>
-              O setor “{sectorToDelete?.name}” será removido das opções de edição. Chamados existentes mantêm o nome de destino já registrado.
+              O setor “{sectorToDelete?.name}” será removido das opções de abertura e edição de chamados.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
