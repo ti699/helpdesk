@@ -20,7 +20,6 @@ import { AccountMenu } from '@/components/AccountMenu';
 import { AppHeader } from '@/components/AppHeader';
 import { TicketBudgetsSection } from '@/components/budgets/TicketBudgetsSection';
 import { canAccessBudgets } from '@/lib/budgetUtils';
-import { TicketAuditHistory } from '@/components/tickets/TicketAuditHistory';
 import { TicketEditDialog } from '@/components/tickets/TicketEditDialog';
 import { 
   ArrowLeft, 
@@ -185,7 +184,6 @@ export default function TicketWorkspace() {
   const { toast } = useToast();
   
   const [ticket, setTicket] = useState<TicketData | null>(null);
-  const [auditRefreshKey, setAuditRefreshKey] = useState(0);
   const [interactions, setInteractions] = useState<Interaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [newMessage, setNewMessage] = useState('');
@@ -535,7 +533,7 @@ export default function TicketWorkspace() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge="Atendimento" actions={<div className="flex items-center gap-2"><TicketEditDialog ticket={ticket} canEdit={canEditTicket} onSaved={async () => { await fetchTicket(); setAuditRefreshKey((key) => key + 1); }} /><Sheet>
+      <AppHeader title={ticket.titulo} subtitle={ticket.protocolo} badge="Atendimento" actions={<div className="flex items-center gap-2"><TicketEditDialog ticket={ticket} canEdit={canEditTicket} onSaved={async () => { await fetchTicket(); }} /><Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" size="icon" className="h-9 w-9 md:hidden">
                   <Settings2 className="h-5 w-5" />
@@ -604,8 +602,6 @@ export default function TicketWorkspace() {
               )}
             </CardContent>
           </Card>
-
-          <TicketAuditHistory ticketId={ticket.id} refreshKey={auditRefreshKey} />
 
           {canAccessBudgets(role, managementReportAccess) && <TicketBudgetsSection ticketId={ticket.id} />}
 
