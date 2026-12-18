@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BarChart3, FileText, Headphones, Menu, Settings } from 'lucide-react';
+import { BarChart3, FileText, Headphones, History, Menu, Settings } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { AccountMenu } from '@/components/AccountMenu';
@@ -73,6 +73,7 @@ export function AppHeader({ title, subtitle, badge, subNavigation = [], actions 
 
   const mainNavigation: HeaderSubNavigation[] = [
     { to: role === 'solicitante' ? '/' : '/dashboard', label: 'Help Desk', icon: Headphones, end: true },
+    { to: '/historico', label: 'Histórico', icon: History, end: true },
     ...(canAccessBudgets(role, managementReportAccess)
       ? [{ to: '/orcamentos', label: 'Orçamentos', icon: FileText, badge: role === 'admin' ? pendingBudgetCount : 0, end: true }]
       : []),

@@ -19,6 +19,7 @@ import ExecutiveDashboard from "./pages/ExecutiveDashboard";
 import TicketReports from "./pages/TicketReports";
 import ManagementReports from "./pages/ManagementReports";
 import TicketWorkspace from "./pages/TicketWorkspace";
+import TicketHistory from "./pages/TicketHistory";
 import Admin from "./pages/Admin";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
@@ -75,6 +76,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['agente_ti', 'agente_manutencao', 'admin']}>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/historico"
+          element={
+            <ProtectedRoute>
+              <TicketHistory />
             </ProtectedRoute>
           }
         />

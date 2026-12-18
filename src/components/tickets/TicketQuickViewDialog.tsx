@@ -11,7 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TicketAuditHistory } from '@/components/tickets/TicketAuditHistory';
 import { isTrelloCardUrl } from '@/lib/ticketActions';
 
 interface TicketAttachments {
@@ -194,7 +193,7 @@ export function TicketQuickViewDialog({ ticketId }: TicketQuickViewDialogProps) 
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Visualização do chamado</DialogTitle>
-          <DialogDescription>Detalhes, anexos, comentários e histórico de auditoria.</DialogDescription>
+          <DialogDescription>Detalhes, anexos e comentários do chamado.</DialogDescription>
         </DialogHeader>
         {loading ? (
           <div className="space-y-3">
@@ -275,8 +274,6 @@ export function TicketQuickViewDialog({ ticketId }: TicketQuickViewDialogProps) 
                 )}
               </CardContent>
             </Card>
-
-            <TicketAuditHistory ticketId={ticketId} />
           </div>
         ) : (
           !loading && <p className="text-sm text-muted-foreground">Não foi possível carregar os detalhes do chamado.</p>
